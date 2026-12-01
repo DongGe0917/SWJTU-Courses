@@ -1,0 +1,107 @@
+module ztj2(
+    input  wire clk,
+    output reg  [3:0] Q,
+    output reg  OUT
+);
+
+reg [2:0]state;
+parameter s0 = 3'd0, s1 = 3'd1, s2 = 3'd2, s3 = 3'd3, s4 = 3'd4, s5 = 3'd5,s6 = 3'd6;
+
+
+initial begin
+    state = s0;
+end
+
+// 状态转移：本题没有 sel，按箭头顺序循环
+always @(posedge clk) begin
+        
+		case(state)
+		s0:begin state<=s1; end
+		s1:begin state<=s2; end
+		s2:begin state<=s3; end
+		s3:begin state<=s4; end
+		s4:begin state<=s5; end
+		s5:begin state<=s6; end
+		s6:begin state<=s0; end
+		endcase
+end
+
+always@(*)
+begin
+		case(state)
+		s0: begin 
+		OUT=1'b1;
+		Q=4'b0001;
+		end
+		s1:begin
+		OUT=1'b1;
+		Q=4'b0100;
+		end
+		s2:begin
+		OUT=1'b0;
+		Q=4'b1100;
+		end
+		s3:begin
+		OUT=1'b0;
+		Q=4'b0110;
+		end
+		s4:begin
+		OUT=1'b0;
+		Q=4'b1010;
+		end
+		s5:begin
+		OUT=1'b1;
+		Q=4'b0110;
+		end
+		s6:begin
+		OUT=1'b0;
+		Q=4'b0100;
+		end
+		default:begin
+		OUT=1'b1;
+		Q=4'b0001;
+		end
+		endcase
+
+end
+endmodule
+仿真`timescale 1ns/1ns
+
+module test_ztj2;
+reg clk;
+wire  [3:0] Q;
+wire  OUT;
+
+ initial
+ begin
+	clk=0;
+ end
+ 
+ always #10 clk=~clk;//20ns_1/20*10^9=5*10^7=50MHZ
+ 
+ztj2 test(
+    .clk(clk),
+    .Q(Q),
+    .OUT(OUT)
+);
+endmodule
+`timescale 1ns/1ns
+
+module test_ztj2;
+reg clk;
+wire  [3:0] Q;
+wire  OUT;
+
+ initial
+ begin
+	clk=0;
+ end
+ 
+ always #10 clk=~clk;//20ns_1/20*10^9=5*10^7=50MHZ
+ 
+ztj2 test(
+    .clk(clk),
+    .Q(Q),
+    .OUT(OUT)
+);
+endmodule

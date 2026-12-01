@@ -1,0 +1,126 @@
+注意！此版本在数电实验室实操过，逻辑分析仪上能正确显示，但是modelsim仿真时波形抖动较严重
+
+// 模块定义：按键控制PWM输出，占空比在80%和20%之间切换
+module zkbsajgb_test5(
+    input clk,      // 输入：系统时钟（假设50MHz）
+    input Key1,     // 输入：按键信号（未说明极性，代码中按高电平有效处理）
+    output reg P_out // 输出：PWM波形（寄存器类型）
+);
+
+reg state;          // 状态寄存器，用于选择当前占空比模式（0:80%, 1:20%）
+reg [3:0] n;        // 占空比控制参数（0~15），实际只用到8和2，代表80%和20%
+reg [17:0] count;   // 18位计数器，用于PWM周期计数（最大可计2^18-1=262143，大于NUM=50000）
+reg [23:0] debounce_count; // 24位消抖计数器（50MHz下，250000对应5ms）
+reg key1_d;         // 延迟一拍的按键信号，用于检测边沿
+reg key1_debounced; // 消抖后的按键信号（稳定后的值）
+
+parameter NUM = 50000000/2000; // 分频参数：现在是1kHZ
+
+// 按键消抖逻辑：将异步按键输入同步化并消除抖动
+always@(posedge clk) begin      // 时钟上升沿触发
+    key1_d <= Key1;             // 将当前按键值延迟一拍
+    if (Key1 != key1_d) begin   // 检测到按键电平变化（上升沿或下降沿）
+        debounce_count <= 24'd0; // 消抖计数器清零，重新开始计时
+    end
+    else if (debounce_count < 24'd250000) begin // 若计数器未达到5ms（250000个周期）
+        debounce_count <= debounce_count + 1;   // 计数器递增
+    end
+    else begin                  // 计数器达到5ms，按键已稳定
+        key1_debounced <= Key1; // 输出消抖后的按键值
+    end
+end
+
+// 初始化：仅在仿真开始时执行，设置初始值
+initial begin
+    P_out <= 1'b0;      // 初始输出低电平
+    state <= 1'b0;      // 初始状态为0（80%占空比）
+    n <= 4'd8;          // 初始占空比参数为8（代表80%）
+    count <= 18'b0;     // 计数器清零
+end
+
+// 分频器与占空比控制：产生PWM波形，频率1kHz，占空比由n决定（n/10）
+always @(posedge clk) begin
+    if (count < (NUM * n) / 10) begin // 高电平阶段：计数从0到 (NUM * n/10 -1)
+        P_out <= 1'b1;               // 输出高电平
+        count <= count + 1'b1;       // 计数器加1
+    end
+    else if (count < NUM) begin      // 低电平阶段：计数从 (NUM * n/10) 到 NUM-1
+        P_out <= 1'b0;               // 输出低电平
+        count <= count + 1'b1;       // 计数器加1
+    end
+    else begin                       // 计数达到NUM，一个完整周期结束
+        count <= 18'b0;              // 计数器归零，重新开始
+    end
+end
+
+// 状态切换：检测到按键稳定按下（key1_debounced为高）时，翻转state
+always @(posedge clk) begin
+    if (key1_debounced) begin       // 消抖后按键为高电平（按下）
+        state <= ~state;            // 状态翻转（0→1或1→0）
+    end
+end
+
+// 占空比选择器：根据state的值，更新n（占空比参数）
+always @(posedge clk) begin
+    case (state)
+        1'b0: n <= 4'd8;            // state=0时，n=8，占空比=8/10=80%
+        1'b1: n <= 4'd2;            // state=1时，n=2，占空比=2/10=20%
+        default: n <= 4'd8;         // 默认情况（不会发生）仍为80%
+    endcase
+end
+
+endmodule
+
+`timescale 1ns / 1ns
+
+module test_zkbsajgb_test5;
+
+    reg clk;
+    reg Key1;
+    wire P_out;
+
+    // 实例化待测模块
+    zkbsajgb_test5 dut (
+        .clk  (clk),
+        .Key1 (Key1),
+        .P_out(P_out)
+    );
+
+    // 生成 50MHz 时钟（周期 20ns）
+    initial clk = 1'b0;
+    always #10 clk = ~clk;
+
+    // 测试激励：模拟两次按键操作
+    initial begin
+        // 初始状态
+        Key1 = 1'b0;
+
+        // 等待系统稳定（>5ms 消抖时间）
+        #20_000_000;   // 20ms
+
+        // 第一次按键：按下（高电平）保持 8ms（>5ms 消抖）
+        Key1 = 1'b1;
+        #8_000_000;    // 8ms
+        Key1 = 1'b0;
+
+        // 按键释放后等待一段时间，便于观察
+        #20_000_000;   // 20ms
+
+        // 第二次按键：再次按下 8ms
+        Key1 = 1'b1;
+        #8_000_000;
+        Key1 = 1'b0;
+
+        // 再运行一段时间观察
+        #20_000_000;
+
+        $display("Simulation finished. Check waveform for actual behaviour.");
+        $stop;
+    end
+
+    // 监控输出（可选）
+    initial begin
+        $monitor("Time = %t : P_out = %b", $time, P_out);
+    end
+
+endmodule

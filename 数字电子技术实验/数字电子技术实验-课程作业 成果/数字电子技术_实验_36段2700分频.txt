@@ -1,0 +1,86 @@
+module div9_circuit(
+    input CP,          // 2700Hz 信号源时钟
+    input RST,         // 异步复位，低电平有效
+    output reg Q       // 分频输出
+);
+
+    // 模 9 计数器需要 4 位宽 (0 ~ 8)
+    reg [3:0] cnt;
+
+    // 时序逻辑：控制计数器循环和复位
+    always @(posedge CP or negedge RST) begin
+        if (!RST) begin
+            // 复位时，为了让 Q 输出高电平，我们把 cnt 初始化到高电平区间的起点
+            cnt <= 4'd3; 
+        end
+        else begin
+            if (cnt >= 4'd8) begin
+                cnt <= 4'd0; // 数到 8 清零，实现 0->1->...->8 循环
+            end
+            else begin
+                cnt <= cnt + 4'd1;
+            end
+        end
+    end
+
+    // 时序逻辑：根据计数器的值控制 Q 的高低电平比例
+    always @(posedge CP or negedge RST) begin
+        if (!RST) begin
+            Q <= 1'b1;   // 严格响应题目：“复位时 Q 输出高电平”
+        end
+        else begin
+            // cnt 为 0, 1, 2 时输出低电平（3个周期）
+            if (cnt < 4'd3) begin
+                Q <= 1'b0;
+            end
+            // cnt 为 3, 4, 5, 6, 7, 8 时输出高电平（6个周期）
+            else begin
+                Q <= 1'b1;
+            end
+        end
+    end
+
+endmodule
+
+
+
+
+
+
+
+`timescale 1ns / 1ns
+
+module tb_div9_circuit;
+
+    reg CP;
+    reg RST;
+    wire Q;
+
+    // 例化修正后的模块
+    div9_circuit uut (
+        .CP(CP),
+        .RST(RST),
+        .Q(Q)
+    );
+
+    // 2700Hz 对应半周期延迟为 185185 ns
+    initial begin
+        CP = 1'b0;
+    end
+    always begin
+        #185185 CP = ~CP;
+    end
+
+    initial begin
+        RST = 1'b0;      // 复位状态，此时 Q 应该为高电平
+        #500000;         // 保持复位
+
+        RST = 1'b1;      // 释放复位，开始正常进行 9 分频
+        
+        // 9 个周期总长约为 3.33ms，所以我们至少仿真 15ms 来看完整的波形
+        #15000000;       
+        $stop;
+    end
+
+endmodule
+

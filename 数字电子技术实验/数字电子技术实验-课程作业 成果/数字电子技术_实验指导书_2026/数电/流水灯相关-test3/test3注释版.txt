@@ -1,0 +1,81 @@
+module lsd_test3(clk, clk_2hz, codeout);
+input clk;          //50MHz系统时钟
+output reg clk_2hz;
+output reg [6:0] codeout;
+
+reg [24:0] count;   //改25位，容纳25000000
+parameter NUM = 12500000;//此时在逻辑分析仪上的频率是2.6HZ
+
+reg [3:0] state;
+
+//分频：50M→2Hz
+always@(posedge clk) begin
+    if(count < NUM/2) begin
+        clk_2hz <= 1'b0;
+        count <= count + 1'b1;
+    end
+    else if(count < NUM) begin
+        clk_2hz <= 1'b1;
+        count <= count + 1'b1;
+    end
+    else begin
+        count <= 25'd0; //计数溢出归零
+    end
+end
+
+//往返移位 0~11循环
+always@(posedge clk_2hz) begin
+    if(state < 4'd11)
+        state <= state + 1'b1;
+    else
+        state <= 4'd0;
+end
+
+//LED译码，若板子低电平亮，把赋值改成 ~7'bxxxxxxx
+always@(*) begin
+    case(state)
+    4'd0 :codeout = 7'b1000000; //L6最左
+    4'd1 :codeout = 7'b0100000; //L5
+    4'd2 :codeout = 7'b0010000; //L4
+    4'd3 :codeout = 7'b0001000; //L3
+    4'd4 :codeout = 7'b0000100; //L2
+    4'd5 :codeout = 7'b0000010; //L1
+    4'd6 :codeout = 7'b0000001; //L0最右
+    4'd7 :codeout = 7'b0000010; //回L1
+    4'd8 :codeout = 7'b0000100; //回L2
+    4'd9 :codeout = 7'b0001000; //回L3
+    4'd10:codeout = 7'b0010000; //回L4
+    4'd11:codeout = 7'b0100000; //回L5
+    default:codeout=7'b1000000;
+    endcase
+end
+
+endmodule                                       // 模块结束
+
+// 测试模块（testbench）定义
+`timescale 1ns/1ns                              // 仿真时间单位1ns，精度1ns
+
+module test_lsd_test3();                   // 测试模块无端口
+
+reg clk;                                        // 寄存器类型，用于产生时钟激励
+wire clk_2hz;                                   // 线网类型，连接待测模块的clk_2hz输出
+wire [6:0] codeout;                             // 线网类型，连接待测模块的codeout输出
+
+// 实例化待测模块
+lsd_test3 test(                            // 模块名         .
+ // 连接测试平台的clk到模块的clk端口
+        .clk_2hz(clk_2hz),                      // 连接模块输出clk_2hz到测试线网
+        .codeout(codeout)                       // 连接模块输出codeout到测试线网
+);
+
+initial begin                                   // 初始化过程块
+    clk = 1'b0;                                 // 初始时钟设为低电平
+end
+
+always begin                                    // 产生50MHz时钟（周期20ns，因为#10翻转一次）
+    #10                                         // 延时10ns
+    clk = ~clk;                                 // 时钟翻转
+end
+
+endmodule                                       // 测试模块结束
+

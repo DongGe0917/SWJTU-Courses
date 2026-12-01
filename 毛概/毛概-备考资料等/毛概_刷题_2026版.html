@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>毛概 · 交互式刷题</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --bg-card: #161b22;
+  --bg-hover: #1c2333;
+  --text: #e6edf3;
+  --text-light: #8b949e;
+  --accent: #58a6ff;
+  --accent-hover: #79c0ff;
+  --border: #30363d;
+  --divider: #21262d;
+  --correct: #3fb950;
+  --correct-bg: #0f2d1a;
+  --wrong: #f85149;
+  --wrong-bg: #2d1418;
+  --tag-single-bg: #0c2d6b;
+  --tag-single-text: #58a6ff;
+  --tag-multi-bg: #3d2e00;
+  --tag-multi-text: #d29922;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimSun", sans-serif;
+  font-size: 12pt; line-height: 1.75;
+  color: var(--text);
+  max-width: 860px; margin: auto; padding: 24px 20px 60px;
+  background: var(--bg);
+}
+h1 {
+  font-size: 1.55em; text-align: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px; margin-top: 0; color: var(--text);
+}
+.subtitle { text-align: center; color: var(--text-light); font-size: 0.95em; margin-bottom: 4px; }
+.stats { text-align: center; color: var(--text-light); font-size: 0.85em; margin-bottom: 20px; }
+.q-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  transition: all 0.2s;
+}
+.q-card.correct { border-left: 3px solid var(--correct); background: var(--correct-bg); }
+.q-card.wrong { border-left: 3px solid var(--wrong); background: var(--wrong-bg); }
+.q-type-badge {
+  display: inline-block;
+  font-size: 0.75em;
+  padding: 1px 8px;
+  border-radius: 3px;
+  margin-right: 6px;
+  font-weight: 600;
+}
+.q-type-single { background: var(--tag-single-bg); color: var(--tag-single-text); }
+.q-type-multiple { background: var(--tag-multi-bg); color: var(--tag-multi-text); }
+.q-num { font-weight: 600; font-size: 0.95em; margin-bottom: 4px; color: var(--text-light); }
+.q-text { font-size: 1em; margin-bottom: 10px; }
+.option {
+  display: block;
+  padding: 6px 10px;
+  margin: 3px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.12s;
+  color: var(--text);
+}
+.option:hover { background: var(--bg-hover); }
+.option.selected { background: #1f2a40; border-color: var(--accent); }
+.option.correct-answer {
+  background: var(--correct-bg);
+  border-color: var(--correct);
+  color: var(--correct);
+}
+.option.wrong-answer {
+  background: var(--wrong-bg);
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+.option input { margin-right: 6px; accent-color: var(--accent); }
+.result {
+  display: none;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.result.show { display: block; }
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-weight: 600;
+  font-size: 0.85em;
+  margin-right: 6px;
+}
+.badge-ok { background: #0f2d1a; color: var(--correct); }
+.badge-no { background: #2d1418; color: var(--wrong); }
+.correct-text { color: var(--correct); font-weight: 600; margin-left: 4px; }
+.mcq-confirm-btn {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 16px;
+  font-size: 0.85em;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.mcq-confirm-btn:hover { background: var(--accent-hover); }
+.mcq-confirm-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+#score-box {
+  display: none;
+  position: sticky;
+  top: 10px;
+  float: right;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  text-align: center;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  margin-bottom: 10px;
+}
+.score-num { font-size: 1.6em; font-weight: 700; color: var(--accent); }
+.score-label { font-size: 0.75em; color: var(--text-light); }
+.grading-bar {
+  text-align: center;
+  margin: 16px 0;
+  clear: both;
+}
+.grading-bar button {
+  font-size: 1em;
+  padding: 8px 28px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: 600;
+}
+.grading-bar button:hover { background: var(--accent-hover); }
+.grading-bar button:disabled { opacity: 0.4; cursor: not-allowed; }
+#reset-btn { background: #30363d; margin-left: 8px; }
+#reset-btn:hover { background: #484f58; }
+.chapter-section {
+  font-size: 1.05em;
+  font-weight: 700;
+  margin-top: 22px;
+  margin-bottom: 8px;
+  padding: 6px 0 6px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--divider);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--text);
+}
+
+/* ── Wrong-question panel ── */
+#wrong-bar {
+  display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;
+  margin: 10px 0; clear: both;
+}
+#wrong-bar button {
+  font-size: 0.85em; padding: 5px 14px;
+  background: #30363d; color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer; font-weight: 500;
+}
+#wrong-bar button:hover { background: #484f58; }
+#wrong-bar button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+#wrong-count { color: var(--wrong); font-weight: 600; }
+
+/* Modal overlay */
+.modal-overlay {
+  display: none; position: fixed; z-index: 999;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7); overflow-y: auto;
+}
+.modal-overlay.show { display: block; }
+.modal-content {
+  background: var(--bg-card); max-width: 800px; margin: 30px auto;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  padding: 20px; position: relative;
+}
+.modal-content h2 { color: var(--text); margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.modal-close {
+  position: absolute; top: 12px; right: 16px;
+  font-size: 1.4em; cursor: pointer; color: var(--text-light);
+  background: none; border: none;
+}
+.modal-close:hover { color: var(--text); }
+.wrong-item {
+  padding: 10px 12px; margin: 6px 0;
+  background: var(--wrong-bg); border-left: 3px solid var(--wrong);
+  border-radius: 4px; font-size: 0.9em;
+}
+.wrong-item .q { color: var(--text); margin-bottom: 4px; }
+.wrong-item .a { color: var(--correct); font-weight: 600; }
+.wrong-item .chapter-tag {
+  display: inline-block; font-size: 0.75em;
+  padding: 0 6px; background: var(--divider); border-radius: 3px;
+  color: var(--text-light); margin-right: 4px;
+}
+#export-btn { margin-top: 12px; }
+#no-wrong-msg { color: var(--text-light); text-align: center; padding: 30px 0; }
+
+</style>
+</head>
+<body>
+<h1>毛泽东思想和中国特色社会主义理论体系概论</h1>
+<p class="subtitle">毛概复习资料 · 交互式刷题</p>
+<p class="stats">共 176 题 | 单选 82 题 + 多选 94 题 | 选完即出答案</p>
+
+<div id="score-box"><div class="score-num" id="score-num">0</div><div class="score-label">已答对/总数</div></div>
+<div id="questions-container"></div>
+
+<div id="wrong-bar" class="no-print">
+  <button onclick="togglePracticeMode()" id="practice-btn">专项训练</button>
+  <button onclick="openWrongPanel()" id="wrong-btn">错题本 (<span id="wrong-count">0</span>)</button>
+  <button onclick="exportMarkdown()" id="export-btn-md">导出 Markdown</button>
+</div>
+
+<!-- Wrong question modal -->
+<div class="modal-overlay" id="wrong-modal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeWrongPanel()">&times;</button>
+    <h2>错题本</h2>
+    <div id="wrong-list"></div>
+    <button id="export-btn" class="mcq-confirm-btn" onclick="exportMarkdown()" style="display:none">导出 Markdown</button>
+  </div>
+</div>
+
+<div class="grading-bar no-print">
+  <button onclick="showScore()" id="score-btn">查看得分</button>
+  <button onclick="resetAll()" id="reset-btn">重新答题</button>
+</div>
+
+<script>
+var Q = [{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 第一次提出毛泽东思想概念的是","options":["毛泽东","邓小平","刘少奇","王稼祥"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 第一次提出“马克思列宁主义理论和中国革命的实践相结合”这个根本思想原则的著作是","options":["《新民主主义论》","《中国革命和中国共产党》","《（共产党人）发刊词》","《目前形势和党的任务》"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 把马克思列宁主义原理同中国革命实际相结合，实现第一次历史性飞跃的代表人物是","options":["毛泽东","邓小平","周恩来","朱德"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 把毛泽东思想确定为党的指导思想的会议是","options":["遵义会议","中共七大","中共六届七中全会","中共六届六中全会"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 最早提出“使马克思主义在中国具体化”的著作是","options":["《（共产党人）发刊词》","《新民主主义论》","《中国共产党在民族战争中的地位》","《中国革命和中国共产党》"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想的精髓是","options":["实事求是","群众路线","独立自主","解放思想"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东最伟大的功绩是","options":["缔造了中华人民共和国","把马克思列宁主义原理同中国实际结合起来，指出了中国革命胜利的道路","建立了一支新型的人民军队","建立了一个无产阶级的革命政党"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 中国共产党的根本路线是","options":["改革开放","群众路线","实事求是","自力更生"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 中国共产党进行革命和建设的基本立足点是","options":["从实际出发，实事求是","独立自主，自力更生","依靠群众，团结群众","改革开放，争取外援"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 中国共产党对马克思主义中国化问题形成全党共识的是","options":["1927年大革命失败后","1935年遵义会议","1938年六届六中全会","延安整风运动"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 马克思主义中国化的第一个理论成果是","options":["邓小平理论","毛泽东思想","三个代表重要思想","中国特色社会主义理论体系"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 作为党的思想路线“实事求是”中的“是”是指","options":["客观存在着的一切事物","主观对客观的能动反映","客观事物的内部联系，即规律性","客观事物的运动、变化和发展，即辩证法"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想首要的基本理论问题是","options":["近代中国革命向何处去，怎样进行新民主主义革命的问题","什么是中国革命道路，如何坚持革命道路的问题","中国革命的性质和发展阶段问题","什么是新民主主义革命，如何进行新民主主义革命的问题"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想经历了多个发展阶段才最终走向成熟。毛泽东思想的初步形成时期是","options":["第一次国共合作时期","解放战争前期","土地革命战争前期","党的七大召开前后"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 中国共产党成立前后，为毛泽东思想的萌芽准备了科学的世界观和方法论基础的是","options":["工人阶级队伍的壮大及工人运动发展","马克思列宁主义在中国的广泛传播","俄国十月革命的胜利成果的总结","新文化运动中激进知识分子的参加"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想产生不是偶然的，它是现实需要的必然产物。这种现实需要主要表现为","options":["近代中国无产阶级发展的需要","近代中国社会矛盾发展的需要","近代激进知识分子活动的需要","近代中国资产阶级革命的需要"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 中国共产党在把马克思列宁主义基本原理与中国革命实际相结合的过程中，在学风问题上曾经反对过的主要错误倾向是","options":["投降主义","经验主义","教条主义","冒险主义"],"answer":"BC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想形成的时代条件是","options":["中国沦为半殖民地半封建社会","十月革命开辟的世界无产阶级革命新时代","中国工人阶级的成长壮大","马克思主义在中国的广泛传播"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想的科学含义是","options":["马克思列宁主义在中国的运用和发展","毛泽东个人的思想","被实践证明了的关于中国革命和建设的正确的理论原则和经验总结","中国共产党集体智慧的结晶"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想是中国化的马克思主义，它","options":["体现了马克思列宁主义的基本原理","反映了近代中国的时代要求","揭示了中国革命的特殊规律","包含了中华民族的优秀思想和共产党人的实践经验"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 集中毛泽东思想关于社会主义革命和社会主义建设理论的主要著作有","options":["《在中国共产党第七届中央委员会第二次全体会议上的报告》","《论人民民主专政》","《论十大关系》","《关于正确处理人民内部矛盾的问题》"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想的活的灵魂的基本方面包括","options":["统一战线","实事求是","群众路线","独立自主"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 表明毛泽东思想作为一个科学概念，作为中国共产党的指导思想，在全党正式确定下来的标志是","options":["1943年7月王稼祥发表《中国共产党与中国民族解放道路》文章","中共六届七中全会的召开","刘少奇在中共七大所作的关于修改党章的报告","中共七大通过的新党章"],"answer":"CD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想的历史地位和伟大作用主要表现在","options":["是夺取中国革命胜利的理论武器","是社会主义中国立国建国的思想政治基础","是建设有中国特色社会主义理论的思想渊源和理论先导","是对马克思列宁主义的丰富和发展，是马克思主义发展史上承上启下、继往开来的重要阶段"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想的科学涵义具体表现为","options":["是马克思列宁主义民族化的优秀典型","是马克思列宁主义在中国的运用和发展","是被实践证明了的关于中国革命和建设的正确的理论原则和经验总结","是中国共产党集体智慧的结晶"],"answer":"BC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想产生需要外部的和内部的各种条件，其产生的主要思想条件包括","options":["传统文化运动","五四运动","工人运动","马列主义传播"],"answer":"BD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想与经验主义和教条主义思想是对立的，这种思想对立集中体现于","options":["党的建设","武装斗争","统一战线","根据地建设"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[毛泽东思想及其历史地位] 毛泽东思想经历了多个发展阶段才最终成为中国共产党的指导思想，它在每一个发展阶段都有不同的表现。其初步形成阶段的主要表现是","options":["关于根据地的政权建设和经济文化建设","关于无产阶级领导权和工农联盟","关于土地革命路线、原则和方法","关于中国革命的性质和中国革命的任务"],"answer":"AC","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 近代中国社会最主要的矛盾是","options":["农民阶级和地主阶级的矛盾","帝国主义和中华民族的矛盾","封建主义和资本主义的矛盾","民族资本主义和帝国主义的矛盾"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 开辟世界无产阶级社会主义革命新纪元的是","options":["五四运动","俄国十月革命","第一次世界大战","辛亥革命"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 新民主主义革命阶段的开端是","options":["十月革命","辛亥革命","五四运动","中国共产党的成立"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 中国革命最基本的动力是","options":["无产阶级","农民阶级","民族资产阶级","小资产阶级"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 新民主主义革命理论的核心问题是","options":["无产阶级领导权","农民问题","党的建设","武装斗争"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 新民主主义国家的国体是","options":["无产阶级专政","资产阶级专政","几个革命阶级的联合专政","大地主大资产阶级专政"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 新民主主义国家的政体是","options":["民主集中制的人民代表大会制度","议会制","共产党领导的多党合作制度","政治协商制"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 新民主主义革命的主要内容是","options":["武装斗争","统一战线","党的建设","没收封建地主阶级的土地归农民所有"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 新民主主义革命的前途是","options":["资本主义","社会主义","民主主义","民族主义"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 在同资产阶级的联盟中必须实行的方针是","options":["又联合又斗争","一切经过统一战线","一切服从统一战线","团结——批评——团结"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 解放战争时期的革命统一战线是","options":["人民民主统一战线","工农民主统一战线","抗日民族统一战线","国民革命联合战线"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[新民主主义革命理论] 建设新型人民军队的根本原则是","options":["党指挥枪","军民一致","民主建军","官兵一致"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 鸦片战争后，帝国主义的不断入侵，改变了中国社会发展的轨道，使社会性质发生了两个根本性的变化","options":["独立的中国逐步沦为半殖民地的国家","资本主义发展壮大","完全沦为殖民地国家","封建的中国逐步变为半封建的中国"],"answer":"AD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 近代中国半殖民地半封建的社会性质，决定了社会主要矛盾是","options":["帝国主义与殖民地的矛盾","帝国主义与中华民族的矛盾","帝国主义与封建主义的矛盾","封建主义和人民大众的矛盾"],"answer":"BD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 近代中国社会的性质和主要矛盾，决定了近代中国革命的根本任务是","options":["扫清军阀统治","推翻官僚资本主义的统治","推翻帝国主义的统治","推翻封建主义的统治"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 从新民主主义革命理论的形成来看，","options":["没有在领导中国新民主主义革命历程中，党由小到大、由弱到强的实践，就不会有党的建设的理论","没有两次国共合作的实践，就没有关于统一战线的理论","没有建立和巩固农村革命根据地的实践，就不会有关于中国革命道路的理论","没有革命战争的实践，就不会有建立人民军队和关于军事战略的理论"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 新民主主义革命的法宝是","options":["统一战线","独立自主","党的建设","武装斗争"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 新民主主义革命与旧民主主义革命相比有其新的内容和特点","options":["中国新民主主义革命处于世界无产阶级社会主义革命的时代，是世界无产阶级社会主义革命的一部分","革命的领导力量是中国无产阶级及其先锋队——中国共产党","革命的指导思想是马克思列宁主义","革命的前途是社会主义而不是资本主义"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 党在建设、巩固和发展统一战线中，要采取区别对待的方针","options":["团结一切可以团结的力量","发展进步势力","争取中间势力","孤立顽固势力"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 新民主主义革命的动力包括","options":["无产阶级","农民阶级","城市小资产阶级","民族资产阶级"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 中国革命分“两步走”，毛泽东把它们比喻为文章的上篇和下篇，是指","options":["旧民主主义革命","新民主主义革命","农民革命","社会主义革命"],"answer":"BD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 中国共产党在中国革命中形成战胜敌人的主要法宝有","options":["武装斗争","土地革命","党的建设","统一战线"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 新民主主义革命与社会主义革命性质不同，是因为新民主主义革命","options":["仍然属于资产阶级民主主义革命的范畴","在政治上争取和联合民族资产阶级去反对共同的敌人","在经济上保护民族工商业","要建立的是无产阶级领导的革命阶级的联合专政"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 中国无产阶级除了具有一般无产阶级的基本优点外，还具有自身的特点和优点","options":["它从诞生之日起就深受外国资本主义、本国封建势力和资产阶级的三重压迫，因此，在革命斗争中比任何别的阶级都来得坚决和彻底","它分布集中，有利于无产阶级队伍的组织和团结，有利于革命思想的传播和形成强大的革命力量","它的成员中大部分出身于破产农民，和农民有着天然的联系，便于和农民结成亲密的联盟","它们人数众多，容易形成强大的革命力量"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[新民主主义革命理论] 中国红色政权能够存在的条件","options":["中国革命的敌人虽然建立了庞大的反革命军队，并长期占据着中心城市，但农村是其统治的薄弱环节","全国革命形势继续向前发展，是中国红色政权能够存在和发展的客观条件","相当力量正是红军的存在，是红色政权能够存在和发展的条件","党的领导及其正确的政策，是红色政权能够存在和发展的主观原因"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义改造理论] 社会主义改造基本完成后，我国国家政治生活的主题是","options":["集中力量发展社会生产力","正确处理人民内部矛盾","进行思想战线上的社会主义革命","加强社会主义民主与法制建设"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义改造理论] 下列关于新民主主义社会的说法是错误的","options":["新民主主义社会属于社会主义范畴","新民主主义社会属于资本主义范畴","新民主主义社会是从新民主主义向社会主义的过渡社会","新民主主义社会属于非独立的社会形态"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义改造理论] 过渡时期总路线最显著的特点是","options":["发展生产力","变革生产关系","改变生产资料私有制","社会主义改造与社会主义建设同时并举"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义改造理论] 在中国共产党七届二中全会上，毛泽东告诫全党：“务必使同志们继续地保持谦虚、谨慎、不骄、不躁的作风，务必使同志们继续地保持艰苦奋斗的作风。”其原因主要是","options":["中国共产党即将成为执政党","党的工作方式发生了变化","全国大陆即将解放","中国将由新民主主义社会转变为社会主义社会"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义改造理论] 新民主主义社会向社会主义社会转变的根本保证是","options":["马克思主义指导思想地位的确立","人民民主专政政权在全国范围的建立","社会主义国营经济领导地位的确立","共产党领导的人民武装力量的壮大"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义改造理论] 社会主义改革和社会主义改造的共同点","options":["解放生产力和发展生产力","所有制结构相同","历史条件相同","性质相同"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 对农业进行社会主义改造的逐步过渡形式有：","options":["互助组","初级社","高级社","家庭承包"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 党在过渡时期总路线的主要内容是逐步实现","options":["国家的社会主义工业化","对农业的社会主义改造","对手工业的社会主义改造","对资本主义工商业的社会主义改造"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 社会主义改造基本完成后，我国社会的阶级关系发生了根本的变化，主要表现有","options":["帝国主义侵略势力已被清除出中国大陆","官僚资产阶级已经在中国内地被消灭","原来的地主和富农正在被改造，成为自食其力的劳动者","知识界已经成为一支为社会主义服务的队伍"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 社会主义改造的历史意义","options":["初步确立了社会主义基本制度","解决了当时无产阶级和资产阶级的矛盾","解决了走社会主义道路还是资本主义道路的问题","解放和发展了生产力"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 社会主义改造与社会主义改革的关系：","options":["不是彼此割裂的","更不是根本对立","不能用社会主义改革否定社会主义改造","也不能用社会主义改造否定社会主义改革"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 中华人民共和国的成立标志着中国","options":["进入了新民主主义社会","进入了社会主义初级阶段","进入了过渡时期","结束了半殖民地半封建的历史"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 从历史看，实现工业化有两条道路","options":["资本主义工业化道路","社会主义工业化道路","封建主义工业化道路","小生产工业化道路"],"answer":"AB","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 过渡时期总路线的“两翼”是指","options":["实现社会主义工业化","实现对资本主义工商业的社会主义改造","实现对农业的社会主义改造","实现对手工业的社会主义改造"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 适合我国情况的农业社会主义改造道路是","options":["积极引导农民组织起来，走互助合作道路","遵循自愿互利、典型示范和国家帮助的原则","正确分析农村的阶级和阶级状况，制定正确的阶级政策","坚持积极领导、稳步前进的方针，采取循序渐进的步骤"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 中国建立社会主义经济制度的途径有","options":["没收官僚资本","对个体农民进行社会主义改造","对私人资本主义工商业进行社会主义改造","对个体手工业进行社会主义改造"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 从新民主主义向社会主义过渡的经济条件有","options":["近代资本主义经济和现代工业的初步发展","国营经济的壮大","个体农民有组织起来、走互助合作道路的愿望","私人资本主义经济开始纳入国家资本主义的轨道"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 在进行社会主义改造、向社会过渡的进程中，中国共产党积累了丰富的历史经验，主要包括","options":["坚持社会主义工业化建设与社会改造同时并举","采取积极引导、逐步过渡的方式","用和平方法进行改造","建立纯粹的单一的公有制形式"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 建立社会主义基本制度的重大意义有","options":["极大地提高了工人阶级和广大劳动人民的积极性和创造性，极大地促进了我国社会生产力的发展","使广大劳动人民真正成为国家的主人","使占世界人口1/4的东方大国进入了社会主义社会，是世界社会主义发展史上又一个历史性的伟大胜利","证明了马列主义的真理性，丰富和发展了科学社会主义理论"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 中国进入全面建设社会主义的历史阶段后，毛泽东适时提出了","options":["反对本本主义的任务","马克思主义中国化的历史任务","实行马克思主义同中国实际的“第二次结合”的任务","大规模调查研究的任务"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 在中共八大上提出社会主义经济制度实行“三个主体、三个补充”设想的是","options":["毛泽东","刘少奇","陈云","邓子恢"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东提出探索马克思主义同中国实际即社会主义建设实际的“第二次结合”，在总体上没有取得成功，其最根本的原因是","options":["教条主义地对待马克思主义","照搬苏联模式","以革命的方法搞建设","没有完全搞清楚“什么是社会主义，怎样建设社会主义”的问题"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 在1956年知识分子问题会议上，周恩来对知识分子的阶级属性的表达是","options":["小资产阶级","民族资产阶级","知识分子的绝大部分己经是工人阶级的一部分","大资产阶级"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 20世纪50年代，我国提出了建设四个现代化的社会主义强国的战略目标，其中四个现代化是指","options":["工业、农业、商业和交通业","工业、农业、商业和科学技术","工业、农业、国防和科学技术","工业、农业、国防和交通业"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 以毛泽东为代表的中国共产党人开始探索中国自己的社会主义建设道路的标志是","options":["1956年1月召开的最高国务会议","《论十大关系》的发表","中共八大的召开","《关于正确处理人民内部矛盾的问题》的发表"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东创造性地阐述社会主义社会矛盾问题的著作是","options":["《关于正确处理人民内部矛盾的问题》","《论十大关系》","《矛盾论》","《论人民民主专政》"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[社会主义建设道路初步探索的理论成果] 在社会主义建设道路初步探索时期，中共中央强调实现四个现代化关键在于","options":["农业现代化","工业现代化","科学技术现代化","国防现代化"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东指出，社会主义文化建设的方针是","options":["中学为体","西学为用","百花齐放","百家争鸣"],"answer":"CD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东认为，社会主义社会可划分为","options":["共产主义的第一阶段","社会主义的高级阶段","不发达的社会主义阶段","比较发达的社会主义阶段"],"answer":"CD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 我国社会主义改造基本完成后，以毛泽东为核心的第一代中央领导集体就开始探索中国特色社会主义建设道路。这一时期的主要理论成果有","options":["以苏联经验为鉴戒，走中国自己的社会主义建设道路","调动一切积极因素，建设社会主义伟大国家","正确处理经济建设和社会发展中的一系列重大关系提出社会主义社会基本矛盾和两类矛盾的学说","强调党的中心工作和主要任务转为集中力量发展生产力，实现国家工业化"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 集中体现毛泽东探索中国社会主义建设道路所取得的理论成果的著作有","options":["《中国人民站起来了》","《论人民民主专政》","《论十大关系》","《关于正确处理人民内部矛盾》"],"answer":"CD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 在探索社会主义建设道路的初期，以毛泽东为代表的党的第一代领导人在所有制调整方面的思想有","options":["“三个主体，三个补充”的思想","把资本主义经济作为社会主义经济的补充","注意发展手工业和农业多种经营","发展社会主义商品生产，重视价值规律"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东在《关于正确处理人民内部矛盾的问题》中认为社会主义社会两类不同性质的矛盾是","options":["生产关系和生产力的矛盾","上层建筑和经济基础之间的矛盾","敌我矛盾","人民内部矛盾"],"answer":"CD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 在社会主义改造基本完成以后，正确处理人民内部矛盾的具体方针是","options":["经济上实行“统筹兼顾、适当安排”","政治上实行团结―批评―团结","科学文化上实行“百花齐放、百家争鸣”","共产党和各民主党派关系上实行“长期共存、互相监督”"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东指出，从建设社会主义基本制度到建成一个伟大的社会主义国家，至少需要五十年到一百年的时间，这是由于","options":["我国进入社会主义的特殊历史条件决定的","我国的现实状况决定的","我国现代化建设所处的国际环境和时代特点决定的","社会发展的自身规律决定的"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 下列关于社会主义矛盾的说法中正确的有","options":["社会主义基本矛盾是对抗性的矛盾","社会主义存在敌我矛盾和人民内部矛盾两种矛盾","在社会主义条件下，阶级矛盾基本结束，但还没有完全结束","社会主义基本矛盾可以通过社会主义制度自身得到解决"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 下列关于党在五六十年代探索社会主义的发展阶段的说法中正确的","options":["社会主义可以分成不发达的社会主义和比较发达的社会主义两个阶段","中国处于不发达的社会主义阶段，比较发达的社会主义要比不发达的社会主义阶段需要更长的时间","我国当前人口多，底子薄，要建成比较发达的社会主义至少需要五十年至一百年的时间","社会主义在中国将很快建成，共产主义很快就会实现"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 1956年毛泽东在《论十大关系》提出处理共产党和民主党派关系的方针是","options":["长期共存","肝胆相照","互相监督","荣辱与共"],"answer":"AC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东在《关于正确处理人民内部矛盾的问题》中认为矛盾是普遍存在的。在社会主义社会中，基本的矛盾是","options":["人民日益增长的物质文化生活的需要同落后的社会生产力之间的矛盾","无产阶级同资产阶级之间的矛盾","生产力和生产关系之间的矛盾","上层建筑和经济基础之间的矛盾"],"answer":"CD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东在《关于正确处理人民内部矛盾的问题》中认为社会主义社会两类不同性质的矛盾是","options":["敌我矛盾","生产力和生产关系的矛盾","上层建筑和经济基础的矛盾","人民内部矛盾"],"answer":"AD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 毛泽东领导的社会主义革命和建设为改革开放提供了","options":["社会主义制度基础","提供了工业化的物质基础","指导思想","提供了成功和失败的经验"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 党对社会主义建设道路的初步探索，取得了巨大成就，积累了丰富的经验，同时也遭受过重大挫折，留下了深刻的教训。初步探索的经验教训主要有","options":["必须把马克思主义和中国实际相结合，探索符合中国特点的社会主义建设道路","必须正确认识社会主义的主要矛盾和根本任务，集中力量发展生产力","必须从实际出发进行社会主义建设，建设规模和速度要和国力相适应，不能急于求成","必须发扬社会主义民主，健全社会法制；必须坚持党的民主集中制和集体领导制度，加强执政党建设。"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 党对社会主义建设道路的初步探索，经历艰辛和曲折，在理论和实践上取得了一系列重要成果，具有重要意义。其意义主要表现在","options":["巩固和发展了我国的社会主义制度","为开创中国特色社会主义提供了宝贵经验、理论准备、物质基础","开辟了一条中国特色的社会主义建设道路","丰富和发展了科学社会主义的理论和实践"],"answer":"ABD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义建设道路初步探索的理论成果] 党在社会主义建设道路初期探索中所取得的理论成果，是","options":["在社会主义建设初期形成的正确的理论原则和经验总结","毛泽东思想科学体系中的重要内容","毛泽东思想在社会主义建设时期的新发展","为世界其他国家的社会主义建设提供了经验和借鉴"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 邓小平理论形成的现实根据是","options":["马克思列宁主义、毛泽东思想","当今世界的时代特征和国际局势","我国和其他国家社会主义建设正反两方面历史经验","我国改革开放和社会主义现代化建设的实践"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 邓小平理论首要的基本理论问题是","options":["建立一个什么样的国家，怎样建立国家","什么是社会主义，怎样建设社会主义","建设什么样的党，怎样建设党","实现什么样的发展，怎样发展"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 邓小平理论形成和发展的时代特征是","options":["战争与革命","和平与发展","第三世界的兴起","社会主义阵营的壮大"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 党的十二大首次明确提出的命题是","options":["社会主义商品经济","社会主义市场经济","建设有中国特色社会主义理论","建设有中国特色社会主义"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 党的十三大第一次比较系统地提出和论述了","options":["社会主义本质理论","社会主义市场经济理论","社会主义初级阶段理论","社会主义商品经济理论"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 对\"邓小平同志建设有中国特色社会主义理论\"的主要内容作出新的科学概括，使之形成比较完整的科学体系是","options":["党的十二大","党的十三大","党的十四大","党的十五大"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 把\"邓小平理论\"确定为党的指导思想并写进党章是","options":["1987年党的十三大","1992年党的十四大","1997年党的十五大","1999年全国人大九届二次会议"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 邓小平理论和毛泽东思想之间的关系是","options":["坚持关系","继承关系","发展关系","继承和发展关系"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 邓小平理论的精髓是","options":["想信群众，依靠群众","发展和解放生产力","解放思想，实事求是","以经济建设为中心"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 马克思主义基本原理同中国实际相结合第二次历史性飞跃的理论成果是","options":["社会主义市场经济理论","社会主义本质理论","社会主义初级阶段理论","中国特色社会主义理论体系"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 建设有中国特色社会主义首要的基本理论问题是","options":["正确处理改革、发展同稳定的关系","坚持以经济建设为中心","解放思想、实事求是","什么是社会主义，怎样建设社会主义"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 检验真理的惟一标准是","options":["马克思主义","“三个有利于”","实践","生产力"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 邓小平指出：“贫穷不是社会主义，社会主义要消灭贫穷。”这个论断","options":["概括了社会主义建设的目标","指出了社会主义的根本任务","明确了社会主义的发展方向","体现了社会主义本质的要求"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 邓小平在南方谈话中说，抓住时机，发展自己，关键是发展","options":["教育","经济","科技","民主"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 党在社会主义初级阶段的基本路线的“两个基本点”是","options":["发展社会主义民主，加强社会主义法制","一手抓物质文明，一手抓精神文明","坚持四项基本原则，坚持改革开放","自力更生，艰苦创业"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 社会主义初级阶段基本纲领和基本路线的关系，党的基本纲领是基本路线的","options":["展开","重要内容","核心内容","重要补充"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 我国社会主义初级阶段的起点是","options":["中华人民共和国成立","社会主义改造基本完成","党的十一届三中全会","党的十三大"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] “三步走”发展战略指出，第一步人民生活","options":["解决温饱问题","彻底摆脱贫困","实现小康","比较富裕"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[邓小平理论] 关于科学技术的极端重要性，邓小平有一著名论断，这就是","options":["科学技术是第一生产力","科技工作要面向经济建设","中国在高科技领域要占有一席之地","中国的农业最终要靠科技解决问题"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 邓小平在强调马克思主义要与中国实际相结合时，指出","options":["我国建设有中国特色的社会主义，是真正坚持了马克思主义","只有结合中国实际的马克思主义，才是我们所需要的真正的马克思主义","我们要坚持的马克思主义，必须是同中国实际相结合的马克思主义","真正的马克思主义者必须根据现在的情况，认识、继承和发展马列主义"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] “实事求是思想路线的重大意义是","options":["是马克思主义认识论在马克思主义中国化实践中的运用、丰富和发展","是制定并贯彻执行正确的政治路线的思想基础","是加强党的思想作风建设，提高党的领导能力的重要内容","无论在革命、建设还是在改革中，我们必须坚持实事求是"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 马克思主义中国化的两大理论成果是","options":["邓小平理论","毛泽东思想","三个代表重要思想","中国特色社会主义理论体系"],"answer":"BD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 邓小平说：“马克思主义必须是同中国实际相结合的马克思主义，社会主义必须是切合中国实际的有中国特色的社会主义。”这句话的含义是","options":["马克思主义必须中国化","离开中国实际谈社会主义也没有意义","社会主义必须具有中国特色","离开中国实际谈马克思主义没有意义"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 在社会主义市场经济中","options":["计划是国家进行宏观调控的手段","政府对国民经济实行宏观调控是必要的","政府直接参与企业经营活动","一切经济活动都处于市场关系之中"],"answer":"ABD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] “三个有利于”的标准是","options":["是否有利于巩固社会主义制度","是否有利于提高人民的生活水平","是否有利于发展社会主义社会的生产力","是否有利于增强社会主义国家的综合国力"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 消除贫困，逐步实现共同富裕是","options":["社会主义的根本原则和本质特征","社会主义生产目的的要求","体现社会主义的本质要求","社会主义制度优越性的体现"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 党的基本路线的简明概括和主要内容是","options":["以经济建设为中心","解放和发展生产力","坚持四项基本原则","坚持改革开放"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 社会主义初级阶段是我国建设社会主义不可逾越的一个历史阶段","options":["它反映了社会主义代替资本主义的客观必然性","它反映了我国的基本国情","它是由生产力落后、商品经济不发达的客观条件决定的","它的历史任务是实现工业化和经济的社会化、市场化、现代化"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] “一国两制”构想的基本点是","options":["一个国家、两种制度","港人治港和澳人治澳","高度自治","50年不变"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 我国的非公有制经济主要有","options":["个体经济","私营经济","港澳台投资经济","外资经济"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 依据香港特别区行政区基本法，香港特别行政区享有","options":["独立的外交权","行政管理权","立法权","独立的司法权和终审权"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[邓小平理论] 我国承认按生产要素分配是","options":["对社会主义初级分阶段分配理论的重大突破","发展社会主义市场经济的需要","发展生产要素市场的需要","有利于充分合理利用各种生产要素"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[“三个代表”重要思想] 世纪之交，关于中国共产党的描述不正确的是","options":["党的宗旨发生了新的重大变化","党所处的地位和环境发生了新的重大变化","党所肩负的历史任务发生了新的重大变化","党的自身状况发生了新的重大变化"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[“三个代表”重要思想] 江泽民全面阐述了“三个代表”要求的科学内涵和基本内容，是在","options":["党的十四届四中全会","党的十五大","2000年2月25日，在广东省考察工作时","2001年7月1日，在庆祝中国共产党成立80周年大会上"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[“三个代表”重要思想] “三个代表”重要思想与马克思列宁主义、毛泽东思想和邓小平理论一道确立为党必须长期坚持的指导思想，并写入党章是在","options":["党的十五大","党的十六大","党的十七大","党的十八大"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[“三个代表”重要思想] “三个代表”重要思想形成的现实依据是","options":["世界格局有了深刻变化","改革开放进入攻坚阶段","十三届四中全会以来中国特色社会主义建设取得重大成果","中国共产党的建设面临新形势和新任务"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[“三个代表”重要思想] 江泽民在十六大报告中指出，一个国家兴旺发达的不竭动力，一个政党永葆生机的源泉是","options":["革命","改革","发展","创新"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[“三个代表”重要思想] 促进先进生产力的发展，就要使生产关系和上层建筑的各个方面不断体现先进生产力的发展要求。下面表述不正确的是","options":["必须敏锐把握我国社会生产力的发展趋势","坚持以经济建设为中心，制定和实施正确的路线方针政策","从根本是改变社会主义的生产关系和上层建筑","不断为生产力的解放和发展打开更广阔的通途"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[“三个代表”重要思想] 我们党作为执政党，面临的最根本的课题，是","options":["能不能始终代表先进生产力的发展方向","能不能始终代表先进文化的发展方向","能不能与时俱进提高执政能力","能不能始终代表最广大人民的根本利益"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] “三个代表”重要思想形成的时代背景是","options":["国内发生严重政治风波","东欧剧变、苏联解体，世界社会主义出现严重曲折","我国社会主义事业的发展面临空前巨大的困难和压力","我们党和国家处在决定前途命运的重大历史关头"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] “三个代表”重要思想的形成条件是","options":["是在对冷战结束后国际局势科学判断的基础上形成的","是在科学判断党的历史方位和总结历史经验的基础上提出来的","是在社会主义社会主要矛盾发生变化的基础上形成的","是在建设中国特色社会主义伟大实践基础上形成的"],"answer":"ABD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] “三个代表”重要思想是在科学判断党的历史方位基础上提出来的","options":["我们党是领导人民为夺取全国政权而奋斗的党","我们党是领导人民掌握全国政权并长期执政的党","我们党是在受到外部封锁和实行计划经济条件下领导国家建设的党","我们党是在对外开放和发展社会主义市场经济条件下领导国家建设的党"],"answer":"BD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 我们党必须解决好的两大历史性课题是","options":["进一步增强党的阶级基础","进一步提高党的领导水平和执政水平","提高拒腐防变和抵御风险的能力","进一步扩大党的群众基础"],"answer":"BD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 总结党的历史，可以得出一个重要的结论，党所以赢得人民的拥护，是因为我们党","options":["总是代表中国先进生产力的发展要求","总是代表着中国先进文化的前进方向，","总是代表着中国最广大人民的根本利益","总是正确"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 与时俱进，就是党的全部理论和工作要","options":["体现时代性","忠于实践性","把握规律性","富于创造性"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 始终做到“三个代表”是我们党的","options":["强国之路","执政之基","力量之源","立党之本"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] “三个代表”重要思想的主要内容包括: 发展是党执政兴国的第一要务、","options":["建设社会主义政治文明","建立社会主义市场经济体制","全面建设小康社会","推进党的建设新的伟大工程"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 江泽民在“七一”讲话中，要求全党要不断深化对“三个规律”的认识：","options":["共产党执政的规律","社会主义建设的规律","人类社会发展的规律","改革开放的规律"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 江泽民指出，加强文化建设，必须","options":["以科学的理论武装人","以正确的舆论引导人","以高尚的精神塑造人","以优秀的作品鼓舞人"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 我们党代表中国先进生产力发展要求必须履行的重要职责包括：","options":["大力推动科技进步和创新","保持国民经济高速增长","不断用先进科技改造和提高国民经济","努力实现我国生产力发展的跨越"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[“三个代表”重要思想] 科学的本质是创新。要大力发展社会主义生产力，必须","options":["大力推进知识创新、科技创新，才能实现技术的跨越式发展","加强国家创新体系建设","持续增强科技创新力和竞争力","深化科技体制改革，加速科技成果向现实生产力转化"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 科学发展观提出的根本依据是","options":["我国社会主义初级阶段基本国情","我国在新世纪新阶段的阶段性特征","当代世界的发展实践和发展理念","我国改革开放和建设中国特色社会主义的伟大实践"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 科学发展观的第一要义是","options":["发展","以人为本","全面协调可持续发展","立党为公、执政为民"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 科学发展观的基本要求是","options":["以人为本","立党为公、执政为民","面协调可持续发展","发展为了人民、发展依靠人民、发展成果由人民享有"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 科学发展观的核心是","options":["立党为公","执政为民","和谐发展","以人为本"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 中国共产党在发展问题上的经验总结和思想结晶是","options":["五个“统筹”","西部大开放战略","“三步走”战略","科学发展观"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 以人为本、全面协调可持续的科学发展观的主题是","options":["为什么发展和怎样发展","以人为本","可持续发展","全面协调发展"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 胡锦涛在党的十七大报告中提出，发展中国特色社会主义的一大法宝是","options":["实事求是","解放思想","理论联系实际","与时俱进"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 党的十七大报告指出，新时期以来我们取得的一切成绩和进步的根本原因，集中到一点，就是","options":["开通过辟了中国特色社会主义道路","坚持了实事求是的思想路线","形成了中国特色社会主义理论体系","高举了中国特色社会主义伟大旗帜"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 十六届六中全会强调构建社会主义和谐社会的根本着眼点是","options":["解决执政能力建设的关键问题","解决人民群众最关心、最直接、最现实的利益问题","解决新世纪、新阶段的不和谐问题","解决中国经济增长和社会发展的可持续问题"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 构建社会主义和谐社会的工作方针是","options":["科学发展","诚信友爱","充满活力","民主法治"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 构建社会主义和谐社会的主要动力是","options":["人与自然和谐相处","社会安定","民主法治","改革开放"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 社会主义民主政治的本质和核心是","options":["党的领导","人民当家作主","政治协商","马克思主义中国化"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 下面关于社会主义协商民主描述不正确的是","options":["社会主义协商民主是我国社会主义民主的唯一形式","社会主义协商民主是是对马克思主义民主理论的丰富和发展","充分体现了社会主义民主的真实性、广泛性、包容性","社会主义协商民主是中国共产党和中国人民在社会主义民主形式方面的伟大创造"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[科学发展观] 下面关于科学发展观的历史地位，说法不正确的是","options":["科学发展观是马克思主义中国化理论成果","科学发展观是中国特色社会主义理论体系的持续发展","科学发展观是是新时代的精神旗帜","科学发展观是发展中国特色社会主义必须长期坚持的指导思想"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 如何理解科学发展观的基本要求","options":["科学发展观强调全面发展","科学发展观强调协调发展","科学发展观强调优先发展经济","科学发展观主张可持续发展"],"answer":"ABD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 党的十七大报告指出，中国特色社会主义理论体系包括","options":["毛泽东思想","邓小平理论","“三个代表”重要思想","科学发展观"],"answer":"BCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 我国现代化建设中，实施可持续发展是一个重大战略。这个战略的基本思想是","options":["正确处理速度、比例、效益的关系，走出一条速度较快、效益较好协调发展的路子","切实实行经济体制从传统的计划经济体制向社会主义市场经济体制转变和经济增长方式从出粗放型向集约型转变","正确处理经济建设与人、资源 、环境的关系，使人口的增长与社会生产力发展相适应，经济建设与环境建设相协调","把发展问题放在优先考虑的地位，实现当前发展与长远发展相结合"],"answer":"CD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 党的十七大报告指出，深入贯彻落实科学发展观，必须坚持","options":["把发展问题放在优先考虑的地位，实现当前发展与长远发展相结合","以人为本","全面协调可持续发展","统筹兼顾"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 党的十七大报告指出，高举中国特色社会主义伟大旗帜，最根本的要坚持","options":["中国特色社会主义建设道路","实事求是的思想路线","中国特色社会主义理论体系","改革开放的战略方针"],"answer":"AC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 科学发展观的基本要求是","options":["全面发展","协调发展","可持续发展","绿色发展"],"answer":"ABC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 改革开放以来，中国共产党的全部理论和全部实践，归结起来就是创造性地探索和回答了","options":["什么是马克思主义，怎样对待马克思主义","什么是社会主义，怎样建设社会主义","建设什么样的党，怎样建设党","实现什么样的发展，怎样发展"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 党的十七大报告指出，中国特色社会主义道路之所以完全正确、之所以能够引领中国发展进步，关键在于我们","options":["既坚持了科学社会主义的基本原则","又根据我国实际和时代特征赋予其鲜明的中国特色","既坚持了四项基本原则","又旗帜鲜明地反对资产阶级自由化"],"answer":"AB","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 党的十七大报告指出，科学发展观","options":["第一要务是发展","核心是以人为本","基本要求是全面协调可持续","根本方法是统筹兼顾"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 党的十七大报告指出，新时期以来我们取得的一切成绩和进步的根本原因，归结起来就是","options":["开辟了中国特色社会主义道路","坚持了实事求是的思想路线","形成了中国特色社会主义理论体系","高举了中国特色社会主义伟大旗帜"],"answer":"ACD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 在当代中国，坚持发展是硬道理的本质要求就是坚持科学发展，","options":["坚持科学发展，必须加快转变经济发展方式","坚持科学发展，必须加快经济增长速度","坚持科学发展，必须善于抓住和用好机遇","坚持科学发展，必须加强政府主导作用"],"answer":"AC","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 胡锦涛指出：“我们提出以人为本的根本含义，就是","options":["坚持全心全意为人民服务，立党为公、执政为民","坚持为崇高理想奋斗与为最广大人民谋利益的一致性","始终把最广大人民的根本利益作为党和国家工作的根本出发点和落脚点","坚持尊重社会发展规律与尊重人民历史主体地位的一致性，"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[科学发展观] 坚持统筹兼顾，必须认真考虑和对待各方面的发展需要，正确反映和兼顾各阶层各群体前利益要求，","options":["正确处理中央和地方的关系，善于发挥两个积极性","正确处理个人利益和集体利益、局部利益和整体利益、当前利益和长远利益的关系","正确处理人民内部矛盾，善于化解不和谐因素","正确处理国内国际两个大局的关系"],"answer":"ABCD","options_letters":["A","B","C","D"]},{"type":"multiple","points":1,"question":"[社会主义改造理论] 社会主义改造与社会主义改革的关系","options":["不是彼此割裂的","更不是根本对立","不能用社会主义改革否定社会主义改造","也不能用社会主义改造否定社会主义改革"],"answer":"ABCD","options_letters":["A","B","C","D"]}];
+
+var graded = {};
+var wrongSet = {};
+var practiceMode = false;
+var storageKey = 'maogai_wrong';
+
+function loadWrong() {
+  try {
+    var data = localStorage.getItem(storageKey);
+    if (data) { wrongSet = JSON.parse(data); updateWrongCount(); }
+  } catch(e) {}
+}
+function saveWrong() {
+  try { localStorage.setItem(storageKey, JSON.stringify(wrongSet)); } catch(e) {}
+}
+function updateWrongCount() {
+  var el = document.getElementById('wrong-count');
+  if (el) {
+    var count = 0;
+    for (var k in wrongSet) { if (wrongSet.hasOwnProperty(k)) count++; }
+    el.textContent = count;
+  }
+}
+loadWrong();
+
+function build() {
+  var container = document.getElementById('questions-container');
+  if (!container) return;
+  var h = '';
+  var lastChapter = '';
+
+  for (var i = 0; i < Q.length; i++) {
+    var q = Q[i];
+    var chapterMatch = q.question.match(/^\[(.+?)\]/);
+    var chapter = chapterMatch ? chapterMatch[1] : '';
+    if (chapter && chapter !== lastChapter) {
+      lastChapter = chapter;
+      h += '<div class="chapter-section">' + chapter + '</div>';
+    }
+
+    var qid = 'q' + i;
+    var typeLabel = q.type === 'single' ? '单选' : '多选';
+    var typeClass = q.type === 'single' ? 'q-type-single' : 'q-type-multiple';
+
+    h += '<div class="q-card" id="card-' + qid + '">';
+    h += '<div class="q-num"><span class="q-type-badge ' + typeClass + '">' + typeLabel + '</span>' + (i+1) + '. (1 分)</div>';
+    h += '<div class="q-text">' + q.question + '</div>';
+    h += '<div class="options" id="opts-' + qid + '">';
+
+    for (var j = 0; j < q.options.length; j++) {
+      var letter = String.fromCharCode(65 + j);
+      var inputType = q.type === 'single' ? 'radio' : 'checkbox';
+      var inputName = q.type === 'single' ? qid : qid + '-' + j;
+      h += '<label class="option" id="opt-' + qid + '-' + j + '">';
+      h += '<input type="' + inputType + '" name="' + inputName + '" value="' + letter + '">';
+      h += letter + '. ' + q.options[j] + '</label>';
+    }
+
+    h += '</div>';
+
+    if (q.type === 'multiple') {
+      h += '<button class="mcq-confirm-btn" id="confirm-' + qid + '" onclick="gradeOne(\'' + qid + '\')" style="display:none">确认本题</button>';
+    }
+
+    h += '<div class="result" id="result-' + qid + '">';
+    h += '<span class="badge" id="badge-' + qid + '"></span>';
+    h += '<span class="correct-text" id="correct-' + qid + '"></span>';
+    h += '</div></div>';
+  }
+
+  container.innerHTML = h;
+
+  // Apply practice mode filter
+  if (practiceMode) { applyPracticeFilter(); }
+
+  // Attach event listeners for single-choice auto-grade
+  for (var i = 0; i < Q.length; i++) {
+    var q = Q[i];
+    var qid = 'q' + i;
+    if (q.type === 'single') {
+      var inputs = document.querySelectorAll('#opts-' + qid + ' input');
+      for (var k = 0; k < inputs.length; k++) {
+        inputs[k].addEventListener('change', (function(id) {
+          return function() { gradeOne(id); };
+        })(qid));
+      }
+    } else {
+      // Multiple choice: show confirm button on any checkbox change
+      var inputs = document.querySelectorAll('#opts-' + qid + ' input');
+      for (var k = 0; k < inputs.length; k++) {
+        inputs[k].addEventListener('change', (function(id) {
+          return function() {
+            var checked = document.querySelectorAll('#opts-' + id + ' input:checked');
+            var btn = document.getElementById('confirm-' + id);
+            if (btn) {
+              btn.style.display = checked.length > 0 ? 'inline-block' : 'none';
+            }
+          };
+        })(qid));
+      }
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', build);
+
+function getUserAnswer(q, qid) {
+  if (q.type === 'single') {
+    var selected = document.querySelector('input[name="' + qid + '"]:checked');
+    return selected ? selected.value : '';
+  } else {
+    var checked = document.querySelectorAll('#opts-' + qid + ' input:checked');
+    var answers = [];
+    for (var k = 0; k < checked.length; k++) {
+      answers.push(checked[k].value);
+    }
+    answers.sort();
+    return answers.join('');
+  }
+}
+
+function gradeOne(qid) {
+  if (graded[qid]) return;
+  var idx = parseInt(qid.replace('q', ''));
+  var q = Q[idx];
+  if (!q) return;
+  var card = document.getElementById('card-' + qid);
+  var result = document.getElementById('result-' + qid);
+  var badge = document.getElementById('badge-' + qid);
+  var correctEl = document.getElementById('correct-' + qid);
+  if (!card || !result) return;
+
+  result.className = 'result show';
+
+  var userAnswer = getUserAnswer(q, qid);
+  var correctAnswer = q.answer.split('').sort().join('');
+  var isCorrect = (userAnswer === correctAnswer);
+
+  if (isCorrect) {
+    card.className = 'q-card correct';
+    badge.className = 'badge badge-ok';
+    badge.textContent = '✓';
+    correctEl.textContent = '';
+    // Remove from wrong set if previously wrong
+    if (wrongSet[qid]) { delete wrongSet[qid]; saveWrong(); updateWrongCount(); }
+  } else {
+    card.className = 'q-card wrong';
+    badge.className = 'badge badge-no';
+    badge.textContent = '✗';
+    correctEl.textContent = '正确答案：' + q.answer;
+    // Add to wrong set
+    wrongSet[qid] = 1; saveWrong(); updateWrongCount();
+  }
+
+  for (var c = 0; c < q.answer.length; c++) {
+    var ci = q.options_letters.indexOf(q.answer[c]);
+    if (ci >= 0) {
+      var co = document.getElementById('opt-' + qid + '-' + ci);
+      if (co) co.classList.add('correct-answer');
+    }
+  }
+
+  for (var u = 0; u < userAnswer.length; u++) {
+    if (correctAnswer.indexOf(userAnswer[u]) === -1) {
+      var ui = q.options_letters.indexOf(userAnswer[u]);
+      if (ui >= 0) {
+        var uo = document.getElementById('opt-' + qid + '-' + ui);
+        if (uo) uo.classList.add('wrong-answer');
+      }
+    }
+  }
+
+  var inputs = card.querySelectorAll('input');
+  for (var inp = 0; inp < inputs.length; inp++) inputs[inp].disabled = true;
+  var labels = card.querySelectorAll('.option');
+  for (var lb = 0; lb < labels.length; lb++) labels[lb].style.pointerEvents = 'none';
+
+  var btn = document.getElementById('confirm-' + qid);
+  if (btn) btn.style.display = 'none';
+
+  graded[qid] = true;
+}
+
+
+function togglePracticeMode() {
+  practiceMode = !practiceMode;
+  var btn = document.getElementById('practice-btn');
+  if (practiceMode) {
+    btn.classList.add('active');
+    btn.textContent = '退出专项';
+  } else {
+    btn.classList.remove('active');
+    btn.textContent = '专项训练';
+  }
+  applyPracticeFilter();
+}
+
+function applyPracticeFilter() {
+  var wrongIds = {};
+  for (var k in wrongSet) {
+    if (wrongSet.hasOwnProperty(k)) wrongIds[k] = true;
+  }
+  for (var i = 0; i < Q.length; i++) {
+    var qid = 'q' + i;
+    var card = document.getElementById('card-' + qid);
+    if (!card) continue;
+    if (practiceMode) {
+      // In practice mode, hide if not wrong
+      card.style.display = wrongIds[qid] ? '' : 'none';
+    } else {
+      card.style.display = '';
+    }
+  }
+  // Update stats
+  if (practiceMode) {
+    var count = 0;
+    for (var k in wrongIds) count++;
+    document.querySelector('.stats').textContent = '\u4e13\u9879\u8bad\u7ec3\u6a21\u5f0f \u2022 \u9519\u9898 ' + count + ' \u9053';
+  } else {
+    document.querySelector('.stats').textContent = '\u5171 176 \u9898 | \u5355\u9009 82 \u9898 + \u591a\u9009 94 \u9898 | \u9009\u5b8c\u5373\u51fa\u7b54\u6848';
+  }
+}
+
+function openWrongPanel() {
+  var modal = document.getElementById('wrong-modal');
+  var list = document.getElementById('wrong-list');
+  var exportBtn = document.getElementById('export-btn');
+  list.innerHTML = '';
+  var ids = [];
+  for (var k in wrongSet) { if (wrongSet.hasOwnProperty(k)) ids.push(k); }
+  ids.sort(function(a, b) {
+    var ai = parseInt(a.replace('q', '')) || 0;
+    var bi = parseInt(b.replace('q', '')) || 0;
+    return ai - bi;
+  });
+
+  if (ids.length === 0) {
+    list.innerHTML = '<div id="no-wrong-msg">\u6682\u65e0\u9519\u9898\uff0c\u7ee7\u7eed\u52a0\u6cb9\uff01</div>';
+    exportBtn.style.display = 'none';
+  } else {
+    exportBtn.style.display = 'inline-block';
+    for (var t = 0; t < ids.length; t++) {
+      var idx = parseInt(ids[t].replace('q', ''));
+      var q = Q[idx];
+      if (!q) continue;
+      var chapter = q.question.match(/^\[(.+?)\]/);
+      var chapterName = chapter ? chapter[1] : '';
+      var optsStr = '';
+      for (var o = 0; o < q.options.length; o++) {
+        var letter = String.fromCharCode(65 + o);
+        optsStr += '<br>' + letter + '. ' + q.options[o];
+      }
+      list.innerHTML += '<div class="wrong-item">'
+        + '<div class="q"><span class="chapter-tag">' + chapterName + '</span>'
+        + (idx + 1) + '. ' + q.question.replace(/^\[[^\]]+\]\s*/, '') + '</div>'
+        + '<div class="a">\u2717 \u4f60\u9009\u4e86\uff1a-- | \u6b63\u786e\u7b54\u6848\uff1a' + q.answer + '</div>'
+        + '</div>';
+    }
+  }
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeWrongPanel() {
+  document.getElementById('wrong-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function exportMarkdown() {
+  var ids = [];
+  for (var k in wrongSet) { if (wrongSet.hasOwnProperty(k)) ids.push(k); }
+  ids.sort(function(a, b) {
+    return (parseInt(a.replace('q', '')) || 0) - (parseInt(b.replace('q', '')) || 0);
+  });
+
+  if (ids.length === 0) {
+    alert('\u6ca1\u6709\u9519\u9898\u53ef\u5bfc\u51fa\uff01');
+    return;
+  }
+
+  var md = '# \u6bdb\u6982\u9519\u9898\u672c\n\n';
+  md += '> \u5bfc\u51fa\u65f6\u95f4\uff1a' + new Date().toLocaleString('zh-CN') + '\n\n';
+  md += '## \u6c47\u603b\n\n';
+  md += '- \u9519\u9898\u603b\u6570\uff1a' + ids.length + ' \u9053\n\n';
+  md += '---\n\n';
+
+  for (var t = 0; t < ids.length; t++) {
+    var idx = parseInt(ids[t].replace('q', ''));
+    var q = Q[idx];
+    if (!q) continue;
+    var chapter = q.question.match(/^\[(.+?)\]/);
+    var chapterName = chapter ? chapter[1] : '';
+    var cleanQ = q.question.replace(/^\[[^\]]+\]\s*/, '');
+
+    md += '### ' + (t + 1) + '. ' + cleanQ + '\n\n';
+    md += '**\u7ae0\u8282\uff1a** ' + chapterName + ' | **\u7c7b\u578b\uff1a** ' + (q.type === 'single' ? '\u5355\u9009' : '\u591a\u9009') + '\n\n';
+
+    for (var o = 0; o < q.options.length; o++) {
+      var letter = String.fromCharCode(65 + o);
+      md += '- ' + letter + '. ' + q.options[o] + '\n';
+    }
+    md += '\n';
+    md += '**\u6b63\u786e\u7b54\u6848\uff1a** ' + q.answer + '\n\n';
+    md += '---\n\n';
+  }
+
+  md += '> \u672c\u6587\u6863\u7531\u6bdb\u6982\u5237\u9898\u9875\u81ea\u52a8\u5bfc\u51fa\n';
+
+  // Download
+  var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '\u6bdb\u6982\u9519\u9898\u672c_' + new Date().toISOString().slice(0, 10) + '.md';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  // Close modal if open
+  closeWrongPanel();
+  alert('\u5bfc\u51fa\u6210\u529f\uff01\u5df2\u4e0b\u8f7d\u9519\u9898\u672c Markdown \u6587\u4ef6\u3002');
+}
+
+// Close modal on overlay click
+document.addEventListener('click', function(e) {
+  var modal = document.getElementById('wrong-modal');
+  if (e.target === modal) closeWrongPanel();
+});
+
+function showScore() {
+  var total = Q.length;
+  var done = 0;
+  for (var key in graded) {
+    if (graded.hasOwnProperty(key)) done++;
+  }
+  var sb = document.getElementById('score-box');
+  sb.style.display = 'block';
+  document.getElementById('score-num').textContent = done + '/' + total;
+}
+
+function resetAll() {
+  if (!confirm('确定要重新答题吗？所有进度将被清除。')) return;
+  graded = {};
+  for (var i = 0; i < Q.length; i++) {
+    var qid = 'q' + i;
+    var card = document.getElementById('card-' + qid);
+    card.className = 'q-card';
+    document.getElementById('result-' + qid).className = 'result';
+    var inputs = card.querySelectorAll('input');
+    for (var inp = 0; inp < inputs.length; inp++) { inputs[inp].checked = false; inputs[inp].disabled = false; }
+    var labels = card.querySelectorAll('.option');
+    for (var lb = 0; lb < labels.length; lb++) { labels[lb].className = 'option'; labels[lb].style.pointerEvents = 'auto'; }
+    var btn = document.getElementById('confirm-' + qid);
+    if (btn) btn.style.display = 'none';
+  }
+  document.getElementById('score-box').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

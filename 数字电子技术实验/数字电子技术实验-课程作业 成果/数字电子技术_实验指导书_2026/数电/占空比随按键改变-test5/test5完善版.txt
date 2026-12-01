@@ -1,0 +1,130 @@
+此版本未经过上板实操，但是仿真波形正确
+
+// 模块定义：按键控制PWM输出，占空比在80%和20%之间切换，频率1kHz
+module zkbsajgb_test5(
+    input clk,      // 输入：系统时钟（50MHz）
+    input Key1,     // 输入：按键信号
+    output reg P_out // 输出：PWM波形
+);
+
+reg state;          // 状态寄存器，0：80%占空比，1：20%占空比
+reg [3:0] n;        // 占空比参数：8=80%，2=20%
+reg [17:0] count;   // 计数器，0~NUM-1
+reg [23:0] debounce_count; // 消抖计数器
+reg key1_d;         
+reg key1_debounced; // 消抖后的按键信号
+reg key1_debounced_d; // 延迟一拍，用于边沿检测
+
+parameter NUM = 50000000 / 1000; // 50MHz/1kHz = 50000
+
+// 按键消抖
+always @(posedge clk) begin
+    key1_d <= Key1;
+    if (Key1 != key1_d) begin
+        debounce_count <= 24'd0;
+    end else if (debounce_count < 24'd250000) begin // 5ms@50MHz
+        debounce_count <= debounce_count + 1;
+    end else begin
+        key1_debounced <= Key1;
+    end
+end
+
+// 边沿检测：上升沿时翻转状态
+always @(posedge clk) begin
+    key1_debounced_d <= key1_debounced;
+    if (key1_debounced && !key1_debounced_d) begin
+        state <= ~state;
+    end
+end
+
+// 占空比参数更新
+always @(posedge clk) begin
+    case (state)
+        1'b0: n <= 4'd8;   // 80%
+        1'b1: n <= 4'd2;   // 20%
+        default: n <= 4'd8;
+    endcase
+end
+
+// 初始化（仅仿真用）
+initial begin
+    P_out <= 1'b0;
+    state <= 1'b0;
+    n <= 4'd8;
+    count <= 18'b0;
+end
+
+// PWM发生器
+always @(posedge clk) begin
+    if (count < (NUM * n) / 10) begin
+        P_out <= 1'b1;
+        count <= count + 1'b1;
+    end else if (count < NUM) begin
+        P_out <= 1'b0;
+        count <= count + 1'b1;
+    end else begin
+        count <= 18'b0;
+    end
+end
+
+endmodule
+
+
+`timescale 1ns / 1ns
+
+module test_zkbsajgb_test5;
+
+    reg clk;
+    reg Key1;
+    wire P_out;
+
+    zkbsajgb_test5 dut (
+        .clk  (clk),
+        .Key1 (Key1),
+        .P_out(P_out)
+    );
+
+    // 生成 50MHz 时钟（周期 20ns）
+    initial clk = 1'b0;
+    always #10 clk = ~clk;
+
+    // 按键激励：模拟稳定按下和释放，产生干净的边沿
+    initial begin
+        Key1 = 1'b0;
+
+        // 等待电路稳定，消抖逻辑归零（至少大于 5ms）
+        #15_000_000;   // 15ms
+
+        // 第一次按键：按下持续 6ms（>5ms 消抖）
+        Key1 = 1'b1;
+        #6_000_000;
+        Key1 = 1'b0;   // 释放
+
+        // 释放后等待 20ms，观察占空比稳定在一个值
+        #20_000_000;
+
+        // 第二次按键
+        Key1 = 1'b1;
+        #6_000_000;
+        Key1 = 1'b0;
+
+        // 再运行 20ms 观察切换结果
+        #20_000_000;
+
+        // 第三次按键（验证循环切换）
+        Key1 = 1'b1;
+        #6_000_000;
+        Key1 = 1'b0;
+
+        #20_000_000;
+
+        $display("Simulation finished.");
+        $stop;
+    end
+
+    // 实时监控
+    initial begin
+        $monitor("Time = %0t ns, P_out = %b, state = %b", $time, P_out, dut.state);
+    end
+
+endmodule

@@ -1,0 +1,15 @@
+C:/Users/22320/Desktop/kaoshiziliao/leisi8/leisi8_test.v {1 {vlog -work work -stats=none C:/Users/22320/Desktop/kaoshiziliao/leisi8/leisi8_test.v
+Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+-- Compiling module leisi8_test
+
+Top level modules:
+	leisi8_test
+
+} {} {}} C:/Users/22320/Desktop/kaoshiziliao/leisi8/leisi8.v {1 {vlog -work work -stats=none C:/Users/22320/Desktop/kaoshiziliao/leisi8/leisi8.v
+Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+-- Compiling module leisi8
+
+Top level modules:
+	leisi8
+
+} {} {}}

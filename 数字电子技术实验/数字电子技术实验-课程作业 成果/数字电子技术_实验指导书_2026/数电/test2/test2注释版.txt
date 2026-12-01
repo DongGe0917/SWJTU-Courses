@@ -1,0 +1,146 @@
+module ybql_test2 (
+    input  wire       clk,   // 25MHz 输入时钟
+    input  wire       CLR,   // 异步清零，低电平有效（CLR=0 时清零）
+    output reg        A,     // 1500Hz，占空比50%，先高后低
+    output reg        B      // 300Hz， 占空比40%，先低后高
+);
+
+// 参数定义
+parameter CLK_FREQ = 25_000_000;   // 输入时钟频率 25MHz
+parameter A_FREQ   = 1500;         // 输出A频率 1500Hz
+parameter B_FREQ   = 300;          // 输出B频率 300Hz
+
+// 分频系数（计数器最大值）
+localparam A_DIV = CLK_FREQ / A_FREQ;   // 25000000/1500 = 16666
+localparam B_DIV = CLK_FREQ / B_FREQ;   // 25000000/300 = 83333
+
+// 占空比相关计算
+localparam A_HIGH_CYCLES = A_DIV / 2;                // 50%高电平：前半周期高
+localparam B_HIGH_CYCLES = (B_DIV * 40) / 100;       // 40%高电平，放在后半周期
+localparam B_LOW_CYCLES  = B_DIV - B_HIGH_CYCLES;    // 60%低电平，放在前半周期
+
+// 计数器（25位足够）
+reg [24:0] cnt_A;
+reg [24:0] cnt_B;
+
+// -------------------- 产生 A：1500Hz，50%占空比，先高后低 --------------------
+always @(posedge clk or negedge CLR) begin
+    if (!CLR) begin                     // 异步清零：CLR=0
+        cnt_A <= 25'd0;
+        A    <= 1'b0;
+    end else begin
+        // 计数器递增（模 A_DIV）
+        if (cnt_A < A_DIV - 1)
+            cnt_A <= cnt_A + 1'b1;
+        else
+            cnt_A <= 25'd0;
+
+        // 输出逻辑：前半周期高，后半周期低
+        if (cnt_A < A_HIGH_CYCLES)
+            A <= 1'b1;
+        else
+            A <= 1'b0;
+    end
+end
+
+// -------------------- 产生 B：300Hz，40%占空比，先低后高 --------------------
+always @(posedge clk or negedge CLR) begin
+    if (!CLR) begin                     // 异步清零：CLR=0
+        cnt_B <= 25'd0;
+        B    <= 1'b0;
+    end else begin
+        // 计数器递增（模 B_DIV）
+        if (cnt_B < B_DIV - 1)
+            cnt_B <= cnt_B + 1'b1;
+        else
+            cnt_B <= 25'd0;
+
+        // 输出逻辑：先低电平，后高电平
+        if (cnt_B < B_LOW_CYCLES)
+            B <= 1'b0;
+        else
+            B <= 1'b1;
+    end
+end
+
+endmodule
+
+`timescale 1ns / 1ps
+
+module test_ybql_test2;
+
+// 信号声明
+reg         clk;
+reg         CLR;
+wire        A;
+wire        B;
+
+// 实例化待测模块
+ybql_test2 uut (
+    .clk (clk),
+    .CLR (CLR),
+    .A   (A),
+    .B   (B)
+);
+
+// 时钟生成：25MHz，周期 40ns
+always #20 clk = ~clk;
+
+// 测试激励
+initial begin
+    // 初始化
+    clk = 0;
+    CLR = 1;          // 清零无效（高电平）
+
+    // 等待仿真稳定，观察正常输出几个周期
+    #500000;          // 0.5ms，约 0.75个A周期、1.5个B周期
+
+    // 异步清零：拉低 CLR
+    CLR = 0;
+    #200000;          // 保持清零 0.2ms
+
+    // 释放清零
+    CLR = 1;
+    #1000000;         // 继续运行 1ms，观察恢复情况
+
+    // 再次清零测试
+    CLR = 0;
+    #150000;
+    CLR = 1;
+    #500000;
+
+    // 结束仿真
+    $display("Simulation finished at time %t", $time);
+    $finish;
+end
+
+// 监控输出（打印到控制台，可选）
+initial begin
+    $monitor("Time = %t, CLR = %b, A = %b, B = %b", $time, CLR, A, B);
+end
+
+// 自动检查部分功能（可选，用于自动验证）
+initial begin
+    // 等待一段时间，让输出稳定
+    #200000;
+
+    // 检查 A 的占空比（粗略观察）
+    // 这里可以添加更精确的测量，但为简化，仅打印提示
+    $display("Start normal operation check...");
+
+    // 等到第一次清零前，手动观察波形即可
+    #300000;
+    $display("Now applying CLR = 0 ...");
+    #100000;
+    if (A !== 0 || B !== 0)
+        $error("Clear failed: A or B not zero when CLR=0");
+    else
+        $display("Clear function passed.");
+
+    #100000;
+    $display("Release CLR ...");
+    #100000;
+    $display("Check waveform after release.");
+end
+
+endmodule

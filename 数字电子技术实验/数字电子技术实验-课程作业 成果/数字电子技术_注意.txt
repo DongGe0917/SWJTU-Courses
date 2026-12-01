@@ -1,0 +1,1 @@
+当检测不到JTAG时：点开prpgrammer里面currently selsected hardware

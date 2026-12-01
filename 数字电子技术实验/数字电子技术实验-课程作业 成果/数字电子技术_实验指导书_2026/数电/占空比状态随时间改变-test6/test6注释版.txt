@@ -1,0 +1,80 @@
+在逻辑分析仪上观察不到实验现象，（可能因为变化太快了），但是仿真波形可以看到现象符合题目要求
+//定义模块名，端口：输入时钟CLK、寄存器型输出COUT
+module zkbssjgb_test6(
+    input CLK,        //系统输入时钟6MHz，作为整个模块基准时钟
+    output reg COUT   //1kHz PWM波形输出，reg类型可在always内部赋值
+);
+
+parameter PERIOD_CLK = 13'd6000; //参数定义：6MHz分频为1kHz需要计数6000个时钟，1kHz周期=1ms(6000/6M=1ms)
+reg [12:0] pwm_cnt;  //13位寄存器，PWM周期计数器，计数范围0~5999，用来生成1kHz载波周期
+reg [1:0] duty_state;//2位寄存器，占空比状态寄存器：0→40%、1→30%、2→20%、3→10%，4种状态循环
+reg [2:0] ms4_cnt;   //3位寄存器，4ms计时计数器：每1ms+1，累计4次(4ms)后切换占空比档位
+
+//initial只在仿真0时刻执行1次，给所有内部寄存器赋上电初始值（仅仿真生效，FPGA硬件不靠此初始化）
+initial begin
+    pwm_cnt = 13'd0;     //PWM周期计数器初始清零
+    COUT    = 1'b0;      //PWM输出初始低电平
+    duty_state = 2'd0;   //默认从40%占空比开始
+    ms4_cnt = 3'd0;      //4ms计时计数器初始清零
+end
+
+//第一段时序逻辑：每个CLK上升沿执行，生成1kHz周期计数器，计数满5999归零，实现1ms周期
+always @(posedge CLK) begin //posedge CLK：时钟上升沿触发，同步时序逻辑
+    if(pwm_cnt < PERIOD_CLK - 1'b1) //计数器小于5999时
+        pwm_cnt <= pwm_cnt + 1'b1; //计数器自增1，<=非阻塞赋值，时序逻辑标准写法
+    else
+        pwm_cnt <= 13'd0; //计满5999，计数器清零，开启下一个1ms周期
+end
+
+//第二段时序逻辑：每个1kHz周期结束(1ms末尾)统计周期数，满4个1ms=4ms切换占空比
+always @(posedge CLK) begin //同样时钟上升沿触发，与上面计数器并行运行
+    if(pwm_cnt == PERIOD_CLK - 1'b1)begin //判断：当前计数到5999，代表1个1ms周期结束
+        if(ms4_cnt < 3'd3) //已累计周期不足4个（0/1/2）
+            ms4_cnt <= ms4_cnt + 1'b1; //周期计数+1
+        else begin  //累计满4个1ms=4ms，满足切换占空比条件
+            ms4_cnt <= 3'd0;         //周期计数器清零，重新开始统计下一个4ms
+            duty_state <= duty_state + 1'b1; //占空比状态+1，切换下一档占空比
+        end
+    end
+end
+
+//第三段时序逻辑：根据当前占空比状态，实时对比计数值输出PWM高低电平
+always @(posedge CLK) begin
+    case(duty_state) //多分支选择语句，根据duty_state选择对应高电平阈值
+        2'd0: COUT <= (pwm_cnt < 13'd2400); //状态0：计数<2400输出高，2400/6000=40%占空比
+        2'd1: COUT <= (pwm_cnt < 13'd1800); //状态1：1800/6000=30%占空比
+        2'd2: COUT <= (pwm_cnt < 13'd1200); //状态2：1200/6000=20%占空比
+        2'd3: COUT <= (pwm_cnt < 13'd600);  //状态3：600/6000=10%占空比
+    endcase
+end
+
+endmodule //模块结束
+// 定义仿真时间尺度：单位1ns，精度1ns
+`timescale 1ns/1ns
+
+// 测试平台模块，无输入输出，专门用来仿真测试功能
+module test_zkbssjgb_test6();
+
+reg CLK;          // 定义寄存器类型变量 CLK，用于产生仿真时钟信号
+wire COUT;        // 定义线网类型变量 COUT，接收被测模块的输出信号
+
+// 例化（调用）我们写的 PWM 模块
+zkbssjgb_test6 test(
+            .CLK(CLK),      // 把测试端产生的时钟 连接 到模块的时钟输入
+            .COUT(COUT)     // 把模块的输出 连接 到测试端的 COUT
+);
+
+// 初始化块：仿真一开始就执行一次，只执行一次
+initial
+begin
+    CLK = 1'b0;     // 给时钟初始值为低电平 0
+end
+
+//  always 循环：无限循环产生时钟信号
+always
+begin
+    #83            // 延时 83ns（6MHz 时钟的半周期近似值）
+    CLK = ~CLK;    // 时钟电平取反：0变1，1变0
+end
+
+endmodule        // 测试模块结束

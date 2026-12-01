@@ -1,0 +1,15 @@
+{C:/Users/22320/Desktop/digital file/kaoshiziliao/zhankongbisuianjiangaibian/zkbsajgb_test.v} {1 {vlog -work work -stats=none {C:/Users/22320/Desktop/digital file/kaoshiziliao/zhankongbisuianjiangaibian/zkbsajgb_test.v}
+Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+-- Compiling module zkbsajgb_test
+
+Top level modules:
+	zkbsajgb_test
+
+} {} {}} {C:/Users/22320/Desktop/digital file/kaoshiziliao/zhankongbisuianjiangaibian/zkbsajgb.v} {1 {vlog -work work -stats=none {C:/Users/22320/Desktop/digital file/kaoshiziliao/zhankongbisuianjiangaibian/zkbsajgb.v}
+Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+-- Compiling module zkbsajgb
+
+Top level modules:
+	zkbsajgb
+
+} {} {}}

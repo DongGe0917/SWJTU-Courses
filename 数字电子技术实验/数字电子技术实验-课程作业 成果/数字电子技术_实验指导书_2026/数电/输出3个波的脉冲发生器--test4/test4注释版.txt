@@ -1,0 +1,65 @@
+// 模块定义：根据已知波形图，实现状态机，在CP上升沿触发，输出Q2、Q1、Q0三位，依次输出十进制值4、7、3、2、0（循环）
+module dmccsq_test4(CP, Q);   // 模块端口：输入时钟CP，输出3位寄存器Q
+input CP;                       // 输入：时钟信号（上升沿有效）
+output reg [2:0] Q;             // 输出：3位寄存器，表示Q2、Q1、Q0（高位到低位）
+
+reg [2:0] state;                // 3位状态寄存器，用于记录5个状态（0~4），共需3位
+
+// 初始化：仿真开始时state置0（不可综合，仅用于仿真）
+initial begin
+    state <= 3'd0;              // 状态初始化为0
+end
+
+// 状态选择器：每个CP上升沿，状态循环递增（0->1->2->3->4->0...）
+always@(posedge CP) begin       // 由题目波形已知，为上升沿触发
+    if(state < 3'd4)            // 若当前状态小于4（即0,1,2,3）
+        state <= state + 3'd1;  // 状态加1
+    else                        // 当前状态等于4
+        state <= 3'd0;          // 状态归零，形成循环（共5个状态）
+end
+
+// 波形产生器（译码器）：将状态值转换为对应的Q输出（组合逻辑）
+always@(state) begin            // 状态变化时立即更新输出
+    case(state)                 // 根据当前状态选择输出值 根据题目解析来
+    3'd0: Q <= 3'b100;          // 状态0 → Q=4（二进制100）
+    3'd1: Q <= 3'b111;          // 状态1 → Q=7（二进制111）
+    3'd2: Q <= 3'b011;          // 状态2 → Q=3（二进制011）
+    3'd3: Q <= 3'b010;          // 状态3 → Q=2（二进制010）
+    3'd4: Q <= 3'b000;          // 状态4 → Q=0（二进制000）
+    default: Q <= 3'b100;       // 默认情况（不会发生）输出4
+    endcase
+end
+
+endmodule                       // 模块结束
+
+`timescale 1ns / 1ns
+
+module test_dmccsq_test4;
+
+    reg CP;
+    wire [2:0] Q;
+
+    // 实例化待测模块
+   dmccsq_test4 dut (
+        .CP(CP),
+        .Q (Q)
+    );
+
+    // 时钟生成：周期 20ns（50MHz），可根据需要调整
+    initial CP = 1'b0;
+    always #10 CP = ~CP;   // 10ns 翻转一次，周期 20ns
+
+    // 仿真过程控制
+    initial begin
+        // 输出表头
+        $display("Time(ns)  Q (binary)  Q (decimal)");
+        $monitor("%0t       %b        %0d", $time, Q, Q);
+
+        // 运行足够长时间，观察至少两个完整序列（5个状态，共10个周期）
+        #500;   // 500ns，足够观察 25 个状态
+
+        $display("Simulation finished. Check waveforms.");
+        $stop;
+    end
+
+endmodule

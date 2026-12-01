@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>电气工程概论 · 交互式刷题</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --bg-card: #161b22;
+  --bg-hover: #1c2333;
+  --text: #e6edf3;
+  --text-light: #8b949e;
+  --accent: #58a6ff;
+  --accent-hover: #79c0ff;
+  --border: #30363d;
+  --divider: #21262d;
+  --correct: #3fb950;
+  --correct-bg: #0f2d1a;
+  --wrong: #f85149;
+  --wrong-bg: #2d1418;
+  --tag-single-bg: #0c2d6b;
+  --tag-single-text: #58a6ff;
+  --tag-multi-bg: #3d2e00;
+  --tag-multi-text: #d29922;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimSun", sans-serif;
+  font-size: 12pt; line-height: 1.75;
+  color: var(--text);
+  max-width: 860px; margin: auto; padding: 24px 20px 60px;
+  background: var(--bg);
+}
+h1 {
+  font-size: 1.55em; text-align: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px; margin-top: 0; color: var(--text);
+}
+.subtitle { text-align: center; color: var(--text-light); font-size: 0.95em; margin-bottom: 4px; }
+.stats { text-align: center; color: var(--text-light); font-size: 0.85em; margin-bottom: 20px; }
+.q-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  transition: all 0.2s;
+}
+.q-card.correct { border-left: 3px solid var(--correct); background: var(--correct-bg); }
+.q-card.wrong { border-left: 3px solid var(--wrong); background: var(--wrong-bg); }
+.q-type-badge {
+  display: inline-block;
+  font-size: 0.75em;
+  padding: 1px 8px;
+  border-radius: 3px;
+  margin-right: 6px;
+  font-weight: 600;
+}
+.q-type-single { background: var(--tag-single-bg); color: var(--tag-single-text); }
+.q-type-multiple { background: var(--tag-multi-bg); color: var(--tag-multi-text); }
+.q-num { font-weight: 600; font-size: 0.95em; margin-bottom: 4px; color: var(--text-light); }
+.q-text { font-size: 1em; margin-bottom: 10px; }
+.option {
+  display: block;
+  padding: 6px 10px;
+  margin: 3px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.12s;
+  color: var(--text);
+}
+.option:hover { background: var(--bg-hover); }
+.option.selected { background: #1f2a40; border-color: var(--accent); }
+.option.correct-answer {
+  background: var(--correct-bg);
+  border-color: var(--correct);
+  color: var(--correct);
+}
+.option.wrong-answer {
+  background: var(--wrong-bg);
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+.option input { margin-right: 6px; accent-color: var(--accent); }
+.result {
+  display: none;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.result.show { display: block; }
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-weight: 600;
+  font-size: 0.85em;
+  margin-right: 6px;
+}
+.badge-ok { background: #0f2d1a; color: var(--correct); }
+.badge-no { background: #2d1418; color: var(--wrong); }
+.correct-text { color: var(--correct); font-weight: 600; margin-left: 4px; }
+.mcq-confirm-btn {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 16px;
+  font-size: 0.85em;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.mcq-confirm-btn:hover { background: var(--accent-hover); }
+.mcq-confirm-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+#score-box {
+  display: none;
+  position: sticky;
+  top: 10px;
+  float: right;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  text-align: center;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  margin-bottom: 10px;
+}
+.score-num { font-size: 1.6em; font-weight: 700; color: var(--accent); }
+.score-label { font-size: 0.75em; color: var(--text-light); }
+.grading-bar {
+  text-align: center;
+  margin: 16px 0;
+  clear: both;
+}
+.grading-bar button {
+  font-size: 1em;
+  padding: 8px 28px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: 600;
+}
+.grading-bar button:hover { background: var(--accent-hover); }
+.grading-bar button:disabled { opacity: 0.4; cursor: not-allowed; }
+#reset-btn { background: #30363d; margin-left: 8px; }
+#reset-btn:hover { background: #484f58; }
+.chapter-section {
+  font-size: 1.05em;
+  font-weight: 700;
+  margin-top: 22px;
+  margin-bottom: 8px;
+  padding: 6px 0 6px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--divider);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--text);
+}
+
+/* ── Wrong-question panel ── */
+#wrong-bar {
+  display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;
+  margin: 10px 0; clear: both;
+}
+#wrong-bar button {
+  font-size: 0.85em; padding: 5px 14px;
+  background: #30363d; color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer; font-weight: 500;
+}
+#wrong-bar button:hover { background: #484f58; }
+#wrong-bar button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+#wrong-count { color: var(--wrong); font-weight: 600; }
+
+/* Modal overlay */
+.modal-overlay {
+  display: none; position: fixed; z-index: 999;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7); overflow-y: auto;
+}
+.modal-overlay.show { display: block; }
+.modal-content {
+  background: var(--bg-card); max-width: 800px; margin: 30px auto;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  padding: 20px; position: relative;
+}
+.modal-content h2 { color: var(--text); margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.modal-close {
+  position: absolute; top: 12px; right: 16px;
+  font-size: 1.4em; cursor: pointer; color: var(--text-light);
+  background: none; border: none;
+}
+.modal-close:hover { color: var(--text); }
+.wrong-item {
+  padding: 10px 12px; margin: 6px 0;
+  background: var(--wrong-bg); border-left: 3px solid var(--wrong);
+  border-radius: 4px; font-size: 0.9em;
+}
+.wrong-item .q { color: var(--text); margin-bottom: 4px; }
+.wrong-item .a { color: var(--correct); font-weight: 600; }
+.wrong-item .chapter-tag {
+  display: inline-block; font-size: 0.75em;
+  padding: 0 6px; background: var(--divider); border-radius: 3px;
+  color: var(--text-light); margin-right: 4px;
+}
+#export-btn { margin-top: 12px; }
+#no-wrong-msg { color: var(--text-light); text-align: center; padding: 30px 0; }
+
+</style>
+</head>
+<body>
+<h1>毛泽东思想和中国特色社会主义理论体系概论</h1>
+<p class="subtitle">电气工程概论（选择2026）· 交互式刷题</p>
+<p class="stats">共 96 题 | 选完即出答案</p>
+
+<div id="score-box"><div class="score-num" id="score-num">0</div><div class="score-label">已答对/总数</div></div>
+<div id="questions-container"></div>
+
+<div id="wrong-bar" class="no-print">
+  <button onclick="togglePracticeMode()" id="practice-btn">专项训练</button>
+  <button onclick="openWrongPanel()" id="wrong-btn">错题本 (<span id="wrong-count">0</span>)</button>
+  <button onclick="exportMarkdown()" id="export-btn-md">导出 Markdown</button>
+</div>
+
+<!-- Wrong question modal -->
+<div class="modal-overlay" id="wrong-modal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeWrongPanel()">&times;</button>
+    <h2>错题本</h2>
+    <div id="wrong-list"></div>
+    <button id="export-btn" class="mcq-confirm-btn" onclick="exportMarkdown()" style="display:none">导出 Markdown</button>
+  </div>
+</div>
+
+<div class="grading-bar no-print">
+  <button onclick="showScore()" id="score-btn">查看得分</button>
+  <button onclick="resetAll()" id="reset-btn">重新答题</button>
+</div>
+
+<script>
+var Q = [{"type":"single","points":1,"question":"[轨道交通电气工程概论] 我国干线铁路牵引网额定工频电压为","options":["DC750V","DC1500V","AC25kV","AC15kV"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 下列电压不属于国内城轨直流供电标准的是","options":["750V","1500V","25kV","无上述"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 改善牵引系统三相不平衡的核心设备是","options":["普通断路器","平衡变压器","避雷器","串联电抗器"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 城轨集中供电主变电所常规进线电压","options":["10kV","35kV","33kV","110kV"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 电气化铁路牵引负荷电力负荷等级为","options":["一级","二级","三级","四级"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 电网电压等级越高抗电能畸变能力越强，最优是","options":["10kV","35kV","220kV","6kV"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] APF 有源电力滤波器主要功能","options":["升压调压","谐波无功综合治理","防雷接地","限流保护"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 国内第一条 25kV 电气化铁路为","options":["京张铁路","宝成宝凤段","唐胥铁路","大秦铁路"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 城市分散式供电一般从哪级电网就近取电","options":["10kV","35kV","110kV","220kV"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 下述措施不能抑制牵引负序的是","options":["轮换换相","采用平衡变","提高系统短路容量","增多馈线数量"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 法国高铁外部电源常用电压等级","options":["110kV","225kV","35kV","500kV"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 2030 年我国高铁规划里程（单位：万公里）","options":["3","4.5","6","8"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 城轨混合供电模式含义","options":["集中为主、局部辅以分散供电","全线全分散","全线全集中","高低压随意混搭"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 国内高铁优先选用的牵引供电方式","options":["直接供电","带回流直供","BT 供电","AT 供电"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] BT 供电中 BT 代表","options":["自耦变压器","吸流变压器","隔离变","调压变"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] GIS 设备内部绝缘气体是","options":["空气","氮气","\\(SF_6\\)","氩气"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 严禁带负荷分合闸的电气设备","options":["断路器","负荷开关","隔离开关","熔断器"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 避雷器主要防护过电压类型","options":["雷电 + 操作过压","工频过低压","短路过流","谐波过压"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 卷铁心牵引变压器相比叠铁心优势","options":["空载损耗大幅下降","采购造价更低","外形体积更大","耐压性能变差"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 地铁直流整流机组主流脉波数","options":["6 脉","12 脉","24 脉","36 脉"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 杂散电流产生根本原因","options":["系统电压过高","钢轨对地绝缘破损漏电","机车负荷过大","谐波超标"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 治理杂散电流核心装置","options":["高压断路器","排流柜","避雷器","串联电容"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 钢轨电位超限后装置动作方式","options":["直接断开主变","全线切除馈线","钢轨临时接地","系统跳闸"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 列车再生电能过剩消耗元件","options":["电力电容","制动电阻","平波电抗","升压变压器"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 远动四遥系统不含下面哪项","options":["遥测","遥信","遥调","温控"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 广域保护数据采集范围","options":["单台设备","单个变电所","整条供电臂","整条路网"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 电分相装置作用","options":["隔离不同相位电源","同相线路分段","线路降压","无功补偿"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 分区所核心功能","options":["电压变换","上下行接触网并联","储能滤波","谐波治理"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 牵引变压器不具备的功能","options":["变压","三相变单相","阻抗变换","整流稳压"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] RPC 同相供电装置不包含功能","options":["谐波治理","负序抑制","主变升压","无功补偿"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 一级负荷牵引变电所高压进线配置标准","options":["两路独立电源","单路进线","三路进线","四路环网"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 距离保护依据故障什么参数动作","options":["故障电流变大","故障阻抗变小","系统过电压","谐波增大"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] AT 变压器副边额定电压","options":["25kV","27.5kV","55kV","110kV"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 大双边供电发生场景","options":["相邻两变电所全部失电","单条馈线故障","机车故障","线路过载"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] SCADA 系统核心功能是","options":["继电保护跳闸","远程五遥监控","故障录波","无功投切"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 下列属于电气一次设备","options":["断路器","测控屏","保护装置","后台主机"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 电气二次设备主要作用","options":["直接输送大功率电能","变换系统电压","测控保护一次设备","储能稳压"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] PHM 系统中文全称","options":["定点故障检修","故障预测与健康管理","在线测温","谐波监测"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 弓网系统组成部件","options":["接触网 + 受电弓","接触网 + 钢轨","变电所 + 馈线","机车 + 轨道"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 我国高铁常用接触悬挂型式","options":["简单悬挂","复链形悬挂","弹性 / 简单链形","刚性悬挂"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 高铁受电弓滑板主流材质","options":["紫铜","碳","铸铁","铝合金"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 接触网关键运行短板","options":["无备用线路","全线备用","分段备用","局部备用"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 6C 中 1C 设备安装位置","options":["线路立柱","分区所内","检测动车组车顶","变电所"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 刚性汇流排接触网主要使用场所","options":["地铁隧道","露天高铁","重载地面线","现代有轨"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 张力补偿器作用","options":["线路绝缘","补偿温度带来线索伸缩","接地保护","限流"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 激光清障无法完成的作业","options":["清除树障","拆除鸟巢","清理飘线","更换接触导线"],"answer":"D","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 第三轨供电不含下列哪种形式","options":["上磨式","侧磨式","架空式","下磨式"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 定位器主要功能","options":["固定接触线横向位置","承载导线重量","线路绝缘","导电导流"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 接触网硬点主要危害","options":["绝缘击穿","加速碳滑板磨耗","直接断线","雷击短路"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 6C 系统 5C 监测对象","options":["接触线本体","腕臂部件","受电弓滑板","支柱设备"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 光纤接触网不能在线监测参数","options":["线索应力","线路风偏","回路电流","导线温度"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 受电弓升降动力源","options":["压缩空气","液压油","驱动电机","弹簧蓄力"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 架空地线不具备功能","options":["防雷保护","故障回流","正常载流送电","接地泄流"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 轮轨无相对滑动定义为","options":["滑行","粘着","空转","抱死"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 牵引力＞极限粘着力产生现象","options":["空转","抱死滑行","紧急制动","惰行"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 提高轮轨粘着系数有效方法","options":["洒水增湿","轨面涂油","车轮撒砂","降低车速"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 不属于列车附加阻力的是","options":["轴承摩擦阻力","坡道阻力","曲线阻力","隧道阻力"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 列车理想起动牵引特性","options":["全程恒功率","低速恒牵引力","全程变转矩","恒转速运行"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 涡流制动属于","options":["粘着制动","非粘着制动","盘形制动","闸瓦制动"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 交直交传动电能变换顺序","options":["交流→整流→逆变","交流→直流","直流→交流","直流→直流"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 动车组异步电机主流控制方式","options":["开环控制","矢量 + 直接转矩","单 PI 控制","工频开环"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 直接转矩控制主要缺点","options":["坐标运算复杂","调速范围窄","存在转矩脉动","设备造价高"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 再生电能优先利用对象","options":["相邻运行列车","制动电阻","电网","蓄电池"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] B₀-B₀轴式含义","options":["三轴转向架","两轴全部为动轴","无动力转向架","单轴机车"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 动力分散动车组特点","options":["仅首尾车厢带动力","多节车厢分散布置动力","全车无动力","全拖车编组"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 一系悬挂安装位置","options":["轮对与构架间","构架与车体间","车顶与车体","车体底部"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 电机全悬挂，电机质量归属于","options":["簧下质量","簧上质量","轮重","轴重"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 盘形制动归类","options":["粘着制动","非粘着制动","涡流制动","磁轨制动"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 老式交直机车固有缺陷","options":["单机功率过小","换向器易产生环火","车体过宽","调速死板"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 动车组 M 字母代表","options":["动车（带动力）","拖车","控制车","行李车"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 列车过分相运行工况","options":["牵引工况","惰行工况","制动工况","怠速工况"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 空气阻力和列车速度关系","options":["成正比","线性关系","与速度平方成正比","无关联"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 国际重载 2005 标准最低轴重","options":["27t","25t","20t","30t"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 德国 TR 磁悬浮悬浮原理","options":["EMS 电磁吸力","EDS 电动斥力","高温钉扎","永磁悬浮"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 日本 MLX 超导磁轨道形式","options":["T 型","U 型","平板","槽板式"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] EDS 磁浮低速需要辅助轮原因","options":["悬浮力过剩","导向不足","斥力不足无法悬浮","减震需要"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 中低速磁浮普遍采用电机","options":["长定子","短定子","圆盘电机","旋转电机"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 长沙磁浮技术路线","options":["国产常导中低速","德国 TR","日本 HSST","低温超导"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 青岛下线 600km/h 磁浮车型","options":["常导磁浮","高温超导磁浮","低温超导","永磁磁浮"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 高温超导悬浮依靠","options":["实时调电流","钉扎效应","电磁斥力","永磁吸力"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 上海高速磁浮技术来源","options":["德国","日本","国产自研","法国"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 真空管道磁浮首要克服阻力","options":["轮轨摩擦","空气阻力","机械震动","轴承摩擦"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 韩国仁川机场磁浮采用","options":["德国 TR","日本 HSST","国产","法国"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 下列不属于磁浮缺点","options":["造价高昂","断电制动难","无轮轨磨耗","运维成本高"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 国内首条商用中低速磁浮线路","options":["长沙磁浮","上海磁浮","北京 S1","清远磁浮"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 高速磁浮配套直线电机","options":["长定子","短定子","异步旋转","永磁旋转"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 超级电容主要用途","options":["系统稳压","储存再生制动电能","滤波补偿","防雷"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 车网大数据系统不监测项目","options":["全线能耗","电能质量","钢轨冶炼工艺","设备故障"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 智能供电自愈主要对象","options":["故障供电臂","故障机车","变电所建筑","接触网支柱"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 变压器油中气体检测方法","options":["红外测温","光声光谱","超声波","电阻检测"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 全钒液流电池储能原理","options":["温差储能","压力储能","钒离子价态变化","重力储能"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 车载自动过分相优势","options":["投资小通用性强","造价极高","故障率高","改造困难"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 铜铬锆接触线突出优点","options":["价格极低","高导电高强度","质地柔软","易弯折变形"],"answer":"B","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 柔性贯通供电可取消设备","options":["牵引变","避雷器","电分相","断路器"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 下述不属于分布式新能源","options":["大型火电","光伏","风电","分布式储能"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 智能腕臂预制装配精度标准","options":["≤1mm","5mm","1cm","3cm"],"answer":"A","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] 十五五铁路规划电气化率","options":["60%","70%","78%","85%"],"answer":"C","options_letters":["A","B","C","D"]},{"type":"single","points":1,"question":"[轨道交通电气工程概论] IPT 无线受电依靠原理","options":["电磁感应","激光传能","空气导电","超声波"],"answer":"A","options_letters":["A","B","C","D"]}];
+
+var graded = {};
+var wrongSet = {};
+var practiceMode = false;
+var storageKey = 'dianqi_wrong';
+
+function loadWrong() {
+  try {
+    var data = localStorage.getItem(storageKey);
+    if (data) { wrongSet = JSON.parse(data); updateWrongCount(); }
+  } catch(e) {}
+}
+function saveWrong() {
+  try { localStorage.setItem(storageKey, JSON.stringify(wrongSet)); } catch(e) {}
+}
+function updateWrongCount() {
+  var el = document.getElementById('wrong-count');
+  if (el) {
+    var count = 0;
+    for (var k in wrongSet) { if (wrongSet.hasOwnProperty(k)) count++; }
+    el.textContent = count;
+  }
+}
+loadWrong();
+
+function build() {
+  var container = document.getElementById('questions-container');
+  if (!container) return;
+  var h = '';
+  var lastChapter = '';
+
+  for (var i = 0; i < Q.length; i++) {
+    var q = Q[i];
+    var chapterMatch = q.question.match(/^\[(.+?)\]/);
+    var chapter = chapterMatch ? chapterMatch[1] : '';
+    if (chapter && chapter !== lastChapter) {
+      lastChapter = chapter;
+      h += '<div class="chapter-section">' + chapter + '</div>';
+    }
+
+    var qid = 'q' + i;
+    var typeLabel = q.type === 'single' ? '单选' : '多选';
+    var typeClass = q.type === 'single' ? 'q-type-single' : 'q-type-multiple';
+
+    h += '<div class="q-card" id="card-' + qid + '">';
+    h += '<div class="q-num"><span class="q-type-badge ' + typeClass + '">' + typeLabel + '</span>' + (i+1) + '. (1 分)</div>';
+    h += '<div class="q-text">' + q.question + '</div>';
+    h += '<div class="options" id="opts-' + qid + '">';
+
+    for (var j = 0; j < q.options.length; j++) {
+      var letter = String.fromCharCode(65 + j);
+      var inputType = q.type === 'single' ? 'radio' : 'checkbox';
+      var inputName = q.type === 'single' ? qid : qid + '-' + j;
+      h += '<label class="option" id="opt-' + qid + '-' + j + '">';
+      h += '<input type="' + inputType + '" name="' + inputName + '" value="' + letter + '">';
+      h += letter + '. ' + q.options[j] + '</label>';
+    }
+
+    h += '</div>';
+
+    if (q.type === 'multiple') {
+      h += '<button class="mcq-confirm-btn" id="confirm-' + qid + '" onclick="gradeOne(\'' + qid + '\')" style="display:none">确认本题</button>';
+    }
+
+    h += '<div class="result" id="result-' + qid + '">';
+    h += '<span class="badge" id="badge-' + qid + '"></span>';
+    h += '<span class="correct-text" id="correct-' + qid + '"></span>';
+    h += '</div></div>';
+  }
+
+  container.innerHTML = h;
+
+  // Apply practice mode filter
+  if (practiceMode) { applyPracticeFilter(); }
+
+  // Attach event listeners for single-choice auto-grade
+  for (var i = 0; i < Q.length; i++) {
+    var q = Q[i];
+    var qid = 'q' + i;
+    if (q.type === 'single') {
+      var inputs = document.querySelectorAll('#opts-' + qid + ' input');
+      for (var k = 0; k < inputs.length; k++) {
+        inputs[k].addEventListener('change', (function(id) {
+          return function() { gradeOne(id); };
+        })(qid));
+      }
+    } else {
+      // Multiple choice: show confirm button on any checkbox change
+      var inputs = document.querySelectorAll('#opts-' + qid + ' input');
+      for (var k = 0; k < inputs.length; k++) {
+        inputs[k].addEventListener('change', (function(id) {
+          return function() {
+            var checked = document.querySelectorAll('#opts-' + id + ' input:checked');
+            var btn = document.getElementById('confirm-' + id);
+            if (btn) {
+              btn.style.display = checked.length > 0 ? 'inline-block' : 'none';
+            }
+          };
+        })(qid));
+      }
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', build);
+
+function getUserAnswer(q, qid) {
+  if (q.type === 'single') {
+    var selected = document.querySelector('input[name="' + qid + '"]:checked');
+    return selected ? selected.value : '';
+  } else {
+    var checked = document.querySelectorAll('#opts-' + qid + ' input:checked');
+    var answers = [];
+    for (var k = 0; k < checked.length; k++) {
+      answers.push(checked[k].value);
+    }
+    answers.sort();
+    return answers.join('');
+  }
+}
+
+function gradeOne(qid) {
+  if (graded[qid]) return;
+  var idx = parseInt(qid.replace('q', ''));
+  var q = Q[idx];
+  if (!q) return;
+  var card = document.getElementById('card-' + qid);
+  var result = document.getElementById('result-' + qid);
+  var badge = document.getElementById('badge-' + qid);
+  var correctEl = document.getElementById('correct-' + qid);
+  if (!card || !result) return;
+
+  result.className = 'result show';
+
+  var userAnswer = getUserAnswer(q, qid);
+  var correctAnswer = q.answer.split('').sort().join('');
+  var isCorrect = (userAnswer === correctAnswer);
+
+  if (isCorrect) {
+    card.className = 'q-card correct';
+    badge.className = 'badge badge-ok';
+    badge.textContent = '✓';
+    correctEl.textContent = '';
+    // Remove from wrong set if previously wrong
+    if (wrongSet[qid]) { delete wrongSet[qid]; saveWrong(); updateWrongCount(); }
+  } else {
+    card.className = 'q-card wrong';
+    badge.className = 'badge badge-no';
+    badge.textContent = '✗';
+    correctEl.textContent = '正确答案：' + q.answer;
+    // Add to wrong set
+    wrongSet[qid] = 1; saveWrong(); updateWrongCount();
+  }
+
+  for (var c = 0; c < q.answer.length; c++) {
+    var ci = q.options_letters.indexOf(q.answer[c]);
+    if (ci >= 0) {
+      var co = document.getElementById('opt-' + qid + '-' + ci);
+      if (co) co.classList.add('correct-answer');
+    }
+  }
+
+  for (var u = 0; u < userAnswer.length; u++) {
+    if (correctAnswer.indexOf(userAnswer[u]) === -1) {
+      var ui = q.options_letters.indexOf(userAnswer[u]);
+      if (ui >= 0) {
+        var uo = document.getElementById('opt-' + qid + '-' + ui);
+        if (uo) uo.classList.add('wrong-answer');
+      }
+    }
+  }
+
+  var inputs = card.querySelectorAll('input');
+  for (var inp = 0; inp < inputs.length; inp++) inputs[inp].disabled = true;
+  var labels = card.querySelectorAll('.option');
+  for (var lb = 0; lb < labels.length; lb++) labels[lb].style.pointerEvents = 'none';
+
+  var btn = document.getElementById('confirm-' + qid);
+  if (btn) btn.style.display = 'none';
+
+  graded[qid] = true;
+}
+
+
+function togglePracticeMode() {
+  practiceMode = !practiceMode;
+  var btn = document.getElementById('practice-btn');
+  if (practiceMode) {
+    btn.classList.add('active');
+    btn.textContent = '退出专项';
+  } else {
+    btn.classList.remove('active');
+    btn.textContent = '专项训练';
+  }
+  applyPracticeFilter();
+}
+
+function applyPracticeFilter() {
+  var wrongIds = {};
+  for (var k in wrongSet) {
+    if (wrongSet.hasOwnProperty(k)) wrongIds[k] = true;
+  }
+  for (var i = 0; i < Q.length; i++) {
+    var qid = 'q' + i;
+    var card = document.getElementById('card-' + qid);
+    if (!card) continue;
+    if (practiceMode) {
+      // In practice mode, hide if not wrong
+      card.style.display = wrongIds[qid] ? '' : 'none';
+    } else {
+      card.style.display = '';
+    }
+  }
+  // Update stats
+  if (practiceMode) {
+    var count = 0;
+    for (var k in wrongIds) count++;
+    document.querySelector('.stats').textContent = '\u4e13\u9879\u8bad\u7ec3\u6a21\u5f0f \u2022 \u9519\u9898 ' + count + ' \u9053';
+  } else {
+    document.querySelector('.stats').textContent = '\u5171 176 \u9898 | \u5355\u9009 82 \u9898 + \u591a\u9009 94 \u9898 | \u9009\u5b8c\u5373\u51fa\u7b54\u6848';
+  }
+}
+
+function openWrongPanel() {
+  var modal = document.getElementById('wrong-modal');
+  var list = document.getElementById('wrong-list');
+  var exportBtn = document.getElementById('export-btn');
+  list.innerHTML = '';
+  var ids = [];
+  for (var k in wrongSet) { if (wrongSet.hasOwnProperty(k)) ids.push(k); }
+  ids.sort(function(a, b) {
+    var ai = parseInt(a.replace('q', '')) || 0;
+    var bi = parseInt(b.replace('q', '')) || 0;
+    return ai - bi;
+  });
+
+  if (ids.length === 0) {
+    list.innerHTML = '<div id="no-wrong-msg">\u6682\u65e0\u9519\u9898\uff0c\u7ee7\u7eed\u52a0\u6cb9\uff01</div>';
+    exportBtn.style.display = 'none';
+  } else {
+    exportBtn.style.display = 'inline-block';
+    for (var t = 0; t < ids.length; t++) {
+      var idx = parseInt(ids[t].replace('q', ''));
+      var q = Q[idx];
+      if (!q) continue;
+      var chapter = q.question.match(/^\[(.+?)\]/);
+      var chapterName = chapter ? chapter[1] : '';
+      var optsStr = '';
+      for (var o = 0; o < q.options.length; o++) {
+        var letter = String.fromCharCode(65 + o);
+        optsStr += '<br>' + letter + '. ' + q.options[o];
+      }
+      list.innerHTML += '<div class="wrong-item">'
+        + '<div class="q"><span class="chapter-tag">' + chapterName + '</span>'
+        + (idx + 1) + '. ' + q.question.replace(/^\[[^\]]+\]\s*/, '') + '</div>'
+        + '<div class="a">\u2717 \u4f60\u9009\u4e86\uff1a-- | \u6b63\u786e\u7b54\u6848\uff1a' + q.answer + '</div>'
+        + '</div>';
+    }
+  }
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeWrongPanel() {
+  document.getElementById('wrong-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function exportMarkdown() {
+  var ids = [];
+  for (var k in wrongSet) { if (wrongSet.hasOwnProperty(k)) ids.push(k); }
+  ids.sort(function(a, b) {
+    return (parseInt(a.replace('q', '')) || 0) - (parseInt(b.replace('q', '')) || 0);
+  });
+
+  if (ids.length === 0) {
+    alert('\u6ca1\u6709\u9519\u9898\u53ef\u5bfc\u51fa\uff01');
+    return;
+  }
+
+  var md = '# \u6bdb\u6982\u9519\u9898\u672c\n\n';
+  md += '> \u5bfc\u51fa\u65f6\u95f4\uff1a' + new Date().toLocaleString('zh-CN') + '\n\n';
+  md += '## \u6c47\u603b\n\n';
+  md += '- \u9519\u9898\u603b\u6570\uff1a' + ids.length + ' \u9053\n\n';
+  md += '---\n\n';
+
+  for (var t = 0; t < ids.length; t++) {
+    var idx = parseInt(ids[t].replace('q', ''));
+    var q = Q[idx];
+    if (!q) continue;
+    var chapter = q.question.match(/^\[(.+?)\]/);
+    var chapterName = chapter ? chapter[1] : '';
+    var cleanQ = q.question.replace(/^\[[^\]]+\]\s*/, '');
+
+    md += '### ' + (t + 1) + '. ' + cleanQ + '\n\n';
+    md += '**\u7ae0\u8282\uff1a** ' + chapterName + ' | **\u7c7b\u578b\uff1a** ' + (q.type === 'single' ? '\u5355\u9009' : '\u591a\u9009') + '\n\n';
+
+    for (var o = 0; o < q.options.length; o++) {
+      var letter = String.fromCharCode(65 + o);
+      md += '- ' + letter + '. ' + q.options[o] + '\n';
+    }
+    md += '\n';
+    md += '**\u6b63\u786e\u7b54\u6848\uff1a** ' + q.answer + '\n\n';
+    md += '---\n\n';
+  }
+
+  md += '> \u672c\u6587\u6863\u7531\u6bdb\u6982\u5237\u9898\u9875\u81ea\u52a8\u5bfc\u51fa\n';
+
+  // Download
+  var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '\u6bdb\u6982\u9519\u9898\u672c_' + new Date().toISOString().slice(0, 10) + '.md';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  // Close modal if open
+  closeWrongPanel();
+  alert('\u5bfc\u51fa\u6210\u529f\uff01\u5df2\u4e0b\u8f7d\u9519\u9898\u672c Markdown \u6587\u4ef6\u3002');
+}
+
+// Close modal on overlay click
+document.addEventListener('click', function(e) {
+  var modal = document.getElementById('wrong-modal');
+  if (e.target === modal) closeWrongPanel();
+});
+
+function showScore() {
+  var total = Q.length;
+  var done = 0;
+  for (var key in graded) {
+    if (graded.hasOwnProperty(key)) done++;
+  }
+  var sb = document.getElementById('score-box');
+  sb.style.display = 'block';
+  document.getElementById('score-num').textContent = done + '/' + total;
+}
+
+function resetAll() {
+  if (!confirm('确定要重新答题吗？所有进度将被清除。')) return;
+  graded = {};
+  for (var i = 0; i < Q.length; i++) {
+    var qid = 'q' + i;
+    var card = document.getElementById('card-' + qid);
+    card.className = 'q-card';
+    document.getElementById('result-' + qid).className = 'result';
+    var inputs = card.querySelectorAll('input');
+    for (var inp = 0; inp < inputs.length; inp++) { inputs[inp].checked = false; inputs[inp].disabled = false; }
+    var labels = card.querySelectorAll('.option');
+    for (var lb = 0; lb < labels.length; lb++) { labels[lb].className = 'option'; labels[lb].style.pointerEvents = 'auto'; }
+    var btn = document.getElementById('confirm-' + qid);
+    if (btn) btn.style.display = 'none';
+  }
+  document.getElementById('score-box').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

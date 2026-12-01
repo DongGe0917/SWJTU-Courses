@@ -1,0 +1,34 @@
+module lqy_0231_test6(CP, Q);//给出一个已知波形图，要求实现该波形图，是在CP上升沿触发
+//有Q2、Q1、Q0三位，对应的十进制是4、7、3、2、0五种状态
+input CP;
+output reg [2:0] Q;
+
+reg [2:0] state;//描述5种状态，3位
+
+initial
+begin
+    state <= 3'd0;
+end
+
+//状态选择器
+always@(posedge CP)//由题目波形已知，为上升沿触发
+begin
+    if(state < 3'd4)
+        state <= state + 3'd1;
+    else
+        state <= 3'd0;
+end
+
+//波形产生器（译码器）
+always@(state)
+begin
+    case(state)
+    3'd0: Q <= 3'b100;
+    3'd1: Q <= 3'b111;
+    3'd2: Q <= 3'b011;
+    3'd3: Q <= 3'b010;
+    3'd4: Q <= 3'b000;
+    default: Q <= 3'b100;
+    endcase
+end
+endmodule

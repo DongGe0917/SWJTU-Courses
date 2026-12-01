@@ -1,0 +1,138 @@
+module pl_test1(clk, Key1, P_out);   // 模块定义：输入时钟clk，输入按键Key1，输出P_out（PWM波形）
+    input clk;                             // 时钟输入（假设50MHz）
+    input Key1;                            // 按键输入（低电平有效或高电平有效？代码中未作极性处理）
+    output reg P_out;                      // 输出寄存器类型，产生分频后的方波
+
+    reg [1:0] state;                       // 2位状态寄存器，用于记录当前选择的频率档位（共4档）
+    reg [17:0] count;                      // 18位计数器，用于分频计数（最大可计数至2^18-1=262143）
+    reg [17:0] num;                        // 分频系数寄存器，存储当前分频半周期计数值
+    reg [23:0] debounce_count;             // 24位消抖计数器（假设50MHz时钟，最大计数值约2^24=16,777,215，足够5ms消抖）
+    reg key1_d;                            // 按键信号延迟一拍，用于检测边沿
+    reg key1_debounced;                    // 消抖后的按键信号（稳定后的值）
+
+    parameter num1 = 50000000/1000;        // 分频参数：50MHz / 1000Hz = 50000个时钟周期，产生1kHz方波（半周期25000）
+    parameter num2 = 50000000/2000;        // 2kHz方波：半周期12500（完整周期25000）
+    parameter num3 = 50000000/3000;        // 3kHz方波：半周期约8333（完整周期约16667）
+    parameter num4 = 50000000/4000;        // 4kHz方波：半周期6250（完整周期12500）
+#现在是500HZ一变，要1khz一变就把分母*2，要250HZ一变就把分母除二
+    // 按键消抖逻辑：在clk上升沿处理
+    always@(posedge clk) begin
+        key1_d <= Key1;                    // 将当前按键值延迟一拍
+        if (Key1 != key1_d) begin          // 若检测到按键电平变化（上升沿或下降沿）
+            debounce_count <= 24'd0;       // 复位消抖计数器
+        end
+        else if (debounce_count < 24'd250000) begin // 假设50MHz时钟，250000个周期对应5ms（250000/50e6=0.005s）
+            debounce_count <= debounce_count + 1;   // 计数器递增
+        end
+        else begin                         // 当计数器达到250000时，按键已稳定
+            key1_debounced <= Key1;        // 输出消抖后的按键值
+        end
+    end
+
+    // 初始化：仅在仿真开始时执行一次（不可综合，仅用于仿真）
+    initial begin
+        state = 2'd0;                      // 状态初始为0（对应num1，1kHz）
+        count = 18'd0;                     // 分频计数器初始为0
+        num = num1;                        // 初始分频系数为num1
+        debounce_count = 24'd0;            // 消抖计数器清零
+        key1_d = 1'b0;                     // 延迟寄存器初始为0
+        key1_debounced = 1'b0;             // 消抖输出初始为0
+    end
+
+    // 确定分频状态：每次按键按下（消抖后的上升沿）切换状态
+    always@(posedge key1_debounced) begin  // 敏感于消抖后按键的上升沿（按键按下瞬间）
+        if (state < 2'd3)                  // 若当前状态不是最后一个（3）
+            state <= state + 2'd1;         // 状态加1，切换到下一档频率
+        else
+            state <= 2'd0;                 // 若已是最后一档，则回到0（循环切换）
+    end
+
+    // 分频选择器：根据state选择对应的分频系数num
+    always@(state) begin                   // 组合逻辑，state变化时重新计算
+        case(state)                        // 状态映射到分频系数
+            2'b00: num <= num1;            // 0 → 1kHz
+            2'b01: num <= num2;            // 1 → 2kHz
+            2'b10: num <= num3;            // 2 → 3kHz
+            2'b11: num <= num4;            // 3 → 4kHz
+            default: num <= num1;          // 默认情况（不会发生）赋值为num1
+        endcase
+    end
+
+    // 分频器模块：产生占空比为50%的方波
+    always@(posedge clk) begin
+        if (count < num/2) begin           // 前半周期：输出低电平（计数从0到num/2-1）
+            P_out <= 1'b0;                 // 输出低
+            count <= count + 18'd1;        // 计数器加1
+        end
+        else if (count < num) begin        // 后半周期：输出高电平（计数从num/2到num-1）
+            P_out <= 1'b1;                 // 输出高
+            count <= count + 18'd1;        // 计数器加1
+        end
+        else                               // 当计数达到num时，周期结束
+            count <= 18'd0;                // 计数器归零，开始新周期
+    end
+endmodule
+
+`timescale 10ns/1ns
+
+module test_pl_test1();
+    reg clk;
+    reg Key1;
+    wire P_out;
+
+    // 实例化待测模块
+    pl_test1 test(
+        .clk(clk),
+        .Key1(Key1),
+        .P_out(P_out)
+    );
+
+    // 产生 25 MHz 时钟（周期 = 40 ns，timeunit 为 10 ns，故半周期为 #2）
+    initial begin
+        clk = 1'b0;
+        forever #2 clk = ~clk;
+    end
+
+    // 按键模拟：产生有效按下（上升沿），以切换频率
+    initial begin
+        // 初始状态
+        Key1 = 1'b0;
+
+        // 等待电路稳定，确保初始化为 1 kHz
+        #2000000;  // 20 ms，等待足够长
+
+        // 第 1 次按下：频率应变为 2 kHz
+        Key1 = 1'b1;
+        #3000000;  // 保持 30 ms > 消抖时间（10 ms）
+        Key1 = 1'b0;
+        #3000000;  // 释放后稳定 30 ms
+
+        // 第 2 次按下：频率应变为 3 kHz
+        Key1 = 1'b1;
+        #3000000;
+        Key1 = 1'b0;
+        #3000000;
+
+        // 第 3 次按下：频率应变为 4 kHz
+        Key1 = 1'b1;
+        #3000000;
+        Key1 = 1'b0;
+        #3000000;
+
+        // 第 4 次按下：频率应回到 1 kHz（循环）
+        Key1 = 1'b1;
+        #3000000;
+        Key1 = 1'b0;
+        #3000000;
+
+        // 第 5 次按下：再次变为 2 kHz，验证循环连续性
+        Key1 = 1'b1;
+        #3000000;
+        Key1 = 1'b0;
+        #3000000;
+
+        $display("Test finished.");
+        $stop;
+    end
+
+endmodule

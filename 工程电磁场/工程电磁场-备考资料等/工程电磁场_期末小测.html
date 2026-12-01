@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>工程电磁场 · 期末小测</title>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\(', '\)']],
+    displayMath: [['$$', '$$'], ['\[', '\]']]
+  }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js"></script>
+<style>
+/* === ExamPass Shared Styles === */
+/* Paper-like warm background, clean typography, responsive */
+
+:root {
+  --paper: #0d1117;
+  --paper-dark: #161b22;
+  --ink: #e6edf3;
+  --ink-light: #8b949e;
+  --accent: #58a6ff;
+  --accent-hover: #79c0ff;
+  --divider: #30363d;
+  --card-bg: #161b22;
+  --card-border: #30363d;
+  --correct: #3fb950;
+  --correct-bg: #0d3320;
+  --wrong: #f85149;
+  --wrong-bg: #3d1214;
+  --tag-bg: #1b1f2e;
+  --tag-text: #d2a854;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: "Microsoft YaHei", "Noto Sans SC", "SimSun", sans-serif;
+  font-size: 12pt; line-height: 1.75; color: var(--ink);
+  max-width: 860px; margin: auto; padding: 24px 20px 60px;
+  background: var(--paper);
+}
+
+@media print {
+  body { font-size: 10.5pt; background: #0d1117; color: #e6edf3; }
+  .no-print { display: none !important; }
+  h1, h2, h3 { page-break-after: avoid; }
+}
+
+/* ── Header ── */
+#exampass-header {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 6px 0; margin-bottom: 0;
+}
+.header-brand { font-size: 1.2em; font-weight: 700; color: #e6edf3; letter-spacing: 0.3px; }
+.header-url  { font-size: 0.78em; color: #6e7681; }
+.header-divider { border: none; border-top: 2px solid var(--divider); margin: 4px 0 20px 0; }
+
+/* ── Typography ── */
+h1 { font-size: 1.55em; text-align: center; border-bottom: 2px solid var(--divider); padding-bottom: 8px; margin-top: 0; }
+h2 { font-size: 1.25em; border-bottom: 1px solid var(--divider); padding-bottom: 4px; margin-top: 28px; }
+h3 { font-size: 1.08em; margin-top: 20px; color: var(--ink); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Tables ── */
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.95em; }
+td, th { border: 1px solid var(--card-border); padding: 5px 9px; text-align: left; color: var(--ink); }
+th { background: var(--paper-dark); font-weight: 700; }
+
+/* ── Knowledge point vs explanation ── */
+.kp { font-weight: 700; color: var(--ink); }           /* key point: bold dark */
+.exp { font-weight: 400; color: var(--ink-light); }    /* explanation: lighter */
+.exp em, .exp strong { color: var(--ink); }             /* emphasis inside explanation */
+
+/* ── Block elements ── */
+blockquote {
+  border-left: 3px solid #f85149; background: #161b22;
+  padding: 6px 14px; margin: 10px 0; font-size: 0.95em;
+}
+code { background: #21262d; padding: 2px 5px; border-radius: 3px; font-size: 0.92em; color: #e6edf3; }
+pre { background: #21262d; padding: 10px; border-radius: var(--radius); overflow-x: auto; color: #e6edf3; }
+
+/* ── TOC ── */
+div.toc {
+  background: var(--card-bg); padding: 14px 18px;
+  border: 1px solid var(--card-border); border-radius: var(--radius); margin-bottom: 22px;
+}
+div.toc ul { padding-left: 18px; }
+div.toc li { margin: 3px 0; font-size: 0.95em; }
+
+/* ── Priority tags ── */
+.tag-must   { background: #3d1214; color: #f85149; padding: 1px 6px; border-radius: 3px; font-size: 0.82em; font-weight: 600; }
+.tag-key    { background: #2a1f0a; color: #d2a854; padding: 1px 6px; border-radius: 3px; font-size: 0.82em; font-weight: 600; }
+.tag-freq   { background: #1a2b4c; color: #58a6ff; padding: 1px 6px; border-radius: 3px; font-size: 0.82em; font-weight: 600; }
+.tag-info   { background: #0d3320; color: #3fb950; padding: 1px 6px; border-radius: 3px; font-size: 0.82em; font-weight: 600; }
+
+/* === Interactive Test Styles === */
+
+/* ── Score box ── */
+#score-box {
+  display: none; background: var(--paper-dark); color: var(--ink);
+  padding: 16px 20px; border-radius: var(--radius); margin: 14px 0;
+  text-align: center; border: 1px solid var(--card-border);
+}
+#score-box .score-num { font-size: 2.2em; font-weight: 700; }
+#score-box .score-label { font-size: 0.85em; color: var(--ink-light); }
+
+/* ── Question card ── */
+.q-card {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius); padding: 12px 14px; margin: 10px 0;
+  transition: all 0.15s;
+}
+.q-card.correct { border-left: 3px solid var(--correct); background: #0d3320; }
+.q-card.wrong   { border-left: 3px solid var(--wrong); background: #3d1214; }
+
+.q-num  { font-weight: 700; font-size: 0.98em; margin-bottom: 4px; }
+.q-text { margin-bottom: 8px; font-size: 0.98em; }
+
+/* ── Options (compact) ── */
+.option {
+  display: block; padding: 4px 10px; margin: 3px 0;
+  border: 1px solid var(--card-border); border-radius: 4px;
+  cursor: pointer; transition: all 0.12s; font-size: 0.93em;
+  background: #0d1117;
+}
+.option:hover            { background: #21262d; }
+.option input            { margin-right: 6px; }
+.option.selected         { border-color: var(--accent); background: #1a2b4c; }
+.option.correct-answer   { border-color: var(--correct); background: var(--correct-bg); }
+.option.wrong-answer     { border-color: var(--wrong); background: var(--wrong-bg); }
+
+/* ── Textareas (compact) ── */
+.q-textarea {
+  width: 100%; min-height: 56px; border: 1px solid var(--card-border);
+  border-radius: 4px; padding: 6px 10px; font-family: inherit;
+  font-size: 0.93em; background: #0d1117; color: #e6edf3; resize: vertical;
+}
+.q-textarea:focus { outline: none; border-color: var(--accent); }
+
+/* ── Result after grading ── */
+.result {
+  display: none; margin-top: 8px; padding: 8px 12px;
+  background: #0d1117; border: 1px solid var(--card-border);
+  border-radius: 4px; font-size: 0.9em; line-height: 1.6;
+}
+.result .badge {
+  display: inline-block; padding: 1px 9px; border-radius: 3px;
+  font-weight: 700; font-size: 0.82em; margin-right: 6px;
+}
+.badge-ok  { background: var(--correct-bg); color: #3fb950; }
+.badge-no  { background: var(--wrong-bg); color: #f85149; }
+.badge-ref { background: #1a2b4c; color: #58a6ff; }
+
+.result .explanation { margin-top: 4px; color: var(--ink); }
+.result .pitfall { color: #d2a854; margin-top: 3px; font-size: 0.9em; }
+
+/* ── Grading button ── */
+.grading-bar { text-align: center; margin: 20px 0; }
+.grading-bar button {
+  font-size: 1em; padding: 8px 32px; background: var(--accent);
+  color: #fff; border: none; border-radius: var(--radius);
+  cursor: pointer; font-weight: 600; letter-spacing: 0.3px;
+}
+.grading-bar button:hover     { background: var(--accent-hover); }
+.grading-bar button:disabled  { background: #30363d; cursor: not-allowed; color: #6e7681; }
+
+</style>
+</head>
+<body>
+
+<header id="exampass-header">
+  <div class="header-left"><span class="header-brand">ExamPass Assistant</span></div>
+  <div class="header-right"><span class="header-url">github.com/WUBING2023/ExamPass-Assistant</span></div>
+</header>
+<hr class="header-divider">
+
+<h1>工程电磁场 · 期末小测</h1>
+<h2 style="text-align:center">章节测试</h2>
+<p style="text-align:center;color:var(--ink-light);font-size:0.95em">共 28 题（选择 25 题 + 填空 3 题） | 满分 100 分 | 建议用时 45 分钟</p>
+
+<div id="score-box"><div class="score-num" id="score-num">0</div><div class="score-label">总分</div></div>
+<div id="questions-container"></div>
+<div class="grading-bar no-print"><button onclick="gradeAll()" id="grade-btn">提交批改</button></div>
+
+<script>
+var Q = [{"type": "choice", "points": 3, "question": "在电磁场理论中，圆柱坐标系的坐标变量是（ ）", "options": ["(x, y, z)", "(r, θ, φ)", "(ρ, φ, z)", "(ρ, θ, z)"], "answer": 2, "explanation": "圆柱坐标系的三坐标为 ρ（径向距离）、φ（方位角）、z（高度）。选项A是直角坐标，B是球坐标。"}, {"type": "choice", "points": 3, "question": "以下恒等式正确的是（ ）", "options": ["∇ × (∇φ) = 0", "∇ · (∇ × F) ≠ 0", "∇ × (∇ × F) = 0", "∇ · (∇φ) = 0"], "answer": 0, "explanation": "梯度场的旋度恒为零，即 ∇×(∇φ) ≡ 0。同样，旋度场的散度恒为零，即 ∇·(∇×F) ≡ 0。"}, {"type": "choice", "points": 3, "question": "矢量场的散度描述的是（ ）", "options": ["矢量场的涡旋性质", "矢量场的源（通量源）性质", "矢量场的环路积分", "梯度方向的变化率"], "answer": 1, "explanation": "散度描述矢量场的通量源性质，散度不为零处存在通量源；旋度描述矢量场的涡旋源性质。"}, {"type": "choice", "points": 3, "question": "真空中的高斯定律微分形式为（ ）", "options": ["∇×E = 0", "∇·E = ρ/ε₀", "∇·D = 0", "∇×D = ρ"], "answer": 1, "explanation": "高斯定律微分形式：∇·D = ρ（含介质）或 ∇·E = ρ/ε₀（真空）。∇×E = 0 是静电场环路定律。"}, {"type": "choice", "points": 3, "question": "无限长均匀带电直线（线密度τ）在距离ρ处产生的电场强度大小为（ ）", "options": ["τ/(4πε₀ρ²)", "τ/(2πε₀ρ)", "τ/(πε₀ρ)", "τ/(2πε₀ρ²)"], "answer": 1, "explanation": "无限长线电荷电场 E = τ/(2πε₀ρ)·ê_ρ，方向沿径向，大小与距离ρ成反比。"}, {"type": "choice", "points": 3, "question": "电场强度 E 与电位 φ 的关系是（ ）", "options": ["E = ∇φ", "E = -∇φ", "E = ∇×φ", "E = ∇·φ"], "answer": 1, "explanation": "电场强度等于负的电位梯度：E = -∇φ。负号表示电场指向电位减小的方向。"}, {"type": "choice", "points": 3, "question": "对于静电场，以下哪个说法是<strong>错误</strong>的？", "options": ["∮E·dl = 0", "∇×E = 0", "静电场是保守力场", "静电场是有旋场"], "answer": 3, "explanation": "静电场是无旋场（∇×E = 0），是有源场（∇·D = ρ）。说「静电场是有旋场」是错误的。"}, {"type": "choice", "points": 3, "question": "在无自由电荷区域（ρ=0），电位满足的微分方程是（ ）", "options": ["泊松方程 ∇²φ = -ρ/ε", "拉普拉斯方程 ∇²φ = 0", "亥姆霍兹方程", "扩散方程"], "answer": 1, "explanation": "无自由电荷时 ρ=0，泊松方程退化为拉普拉斯方程 ∇²φ = 0。"}, {"type": "choice", "points": 3, "question": "镜像法的理论依据是（ ）", "options": ["叠加原理", "高斯定律", "静电场的唯一性定理", "库仑定律"], "answer": 2, "explanation": "镜像法的理论依据是唯一性定理：只要边界条件不变，用镜像电荷替代感应电荷后得到的解就是原问题的唯一解。"}, {"type": "choice", "points": 3, "question": "点电荷对无限大接地导体平面镜像时，镜像电荷的大小和位置为（ ）", "options": ["+q，对称位置", "-q，对称位置", "+q，原位置", "0"], "answer": 1, "explanation": "镜像电荷为 -q，放置在导体平面对称位置。镜像电荷的作用是替代导体板上感应电荷的影响。"}, {"type": "short", "points": 4, "question": "平板电容器的电容公式为 C = ______（用ε、S、d表示）。", "answer": "εS/d", "explanation": "平板电容器 C = εS/d，其中ε为介电常数，S为极板面积，d为板间距。"}, {"type": "choice", "points": 3, "question": "静电场的能量密度表达式为（ ）", "options": ["wₑ' = ½ρφ", "wₑ' = ½D·E", "wₑ' = ½εE", "wₑ' = D×E"], "answer": 1, "explanation": "静电场能量密度 wₑ' = ½D·E = ½εE²。注意½ρφ不是能量密度，它只在积分后表示场能。"}, {"type": "choice", "points": 3, "question": "在常电位系统中，虚功原理求电场力的公式为（ ）", "options": ["f = -∂Wₑ/∂g|_{q=const}", "f = +∂Wₑ/∂g|_{φ=const}", "f = -∂Wₑ/∂g|_{φ=const}", "f = qE"], "answer": 1, "explanation": "常电位系统：f = +∂Wₑ/∂g|_{φ=const}；常电荷系统：f = -∂Wₑ/∂g|_{q=const}。两者结果相同。"}, {"type": "choice", "points": 3, "question": "欧姆定律的微分形式是（ ）", "options": ["J = γE", "U = IR", "P = I²R", "E = ρJ"], "answer": 0, "explanation": "欧姆定律微分形式：J = γE，适用于恒定和非恒定情况。U=IR 是积分形式。"}, {"type": "choice", "points": 3, "question": "恒定电场的基本方程是（ ）", "options": ["∇×E = 0，∇·J = 0", "∇×E ≠ 0，∇·J = 0", "∇×E = 0，∇·J ≠ 0", "∇×E ≠ 0，∇·J ≠ 0"], "answer": 0, "explanation": "恒定电场既是无旋场（∇×E = 0），又是无源场（∇·J = 0），因为电流是连续的。"}, {"type": "choice", "points": 3, "question": "在两种导电媒质分界面上，恒定电场的边界条件是（ ）", "options": ["E₁ₜ = E₂ₜ, D₁ₙ = D₂ₙ", "E₁ₜ = E₂ₜ, J₁ₙ = J₂ₙ", "H₁ₜ = H₂ₜ, B₁ₙ = B₂ₙ", "D₁ₜ = D₂ₜ, E₁ₙ = E₂ₙ"], "answer": 1, "explanation": "恒定电场的边界条件：切线方向 E₁ₜ = E₂ₜ（电位连续），法线方向 J₁ₙ = J₂ₙ（电流连续）。"}, {"type": "choice", "points": 3, "question": "恒定电场与静电场的比拟关系中，电容C与电导G的关系是（ ）", "options": ["C/G = ε/γ", "C/G = γ/ε", "C·G = εγ", "C = G"], "answer": 0, "explanation": "由静电比拟：C/G = ε/γ（将电容公式中的ε换成γ即得电导公式，反之亦然）。"}, {"type": "choice", "points": 3, "question": "无限长直载流导线（电流I）在距离ρ处产生的磁感应强度大小为（ ）", "options": ["μ₀I/(2πρ²)", "μ₀I/(4πρ)", "μ₀I/(2πρ)", "μ₀I/(πρ)"], "answer": 2, "explanation": "由安培环路定理：B = μ₀I/(2πρ)·ê_φ。也可由毕奥-沙伐定律取L→∞得到。"}, {"type": "choice", "points": 3, "question": "恒定磁场的基本方程是（ ）", "options": ["∇·B = 0, ∇×H = J", "∇·B = ρ, ∇×H = J", "∇·B = 0, ∇×H = 0", "∇·B = ρ, ∇×H = 0"], "answer": 0, "explanation": "磁场是无源场（∇·B = 0），是有旋场（∇×H = J），表明恒定磁场是有旋无源场。"}, {"type": "choice", "points": 3, "question": "磁矢位A与磁感应强度B的关系为（ ）", "options": ["B = ∇·A", "B = ∇×A", "B = -∇A", "B = ∇²A"], "answer": 1, "explanation": "由 ∇·B = 0 和旋度的散度恒为零，可定义 B = ∇×A。A称为磁矢位，单位 Wb/m。"}, {"type": "choice", "points": 3, "question": "在库伦规范（∇·A = 0）下，磁矢位A满足的方程为（ ）", "options": ["∇²A = 0", "∇²A = -μJ", "∇²A = μJ", "∇×A = -μJ"], "answer": 1, "explanation": "在库伦规范下，∇²A = -μJ，这是矢量形式的泊松方程，与静电场 ∇²φ = -ρ/ε 形式完全对应。"}, {"type": "short", "points": 4, "question": "磁场能量密度的表达式为 wₘ' = ______。（用H和B表示）", "answer": "½H·B", "explanation": "磁场能量密度 wₘ' = ½H·B = ½μH² = ½B²/μ（各向同性线性媒质）。"}, {"type": "choice", "points": 3, "question": "关于自感L，以下说法正确的是（ ）", "options": ["L仅与回路电流I有关", "L仅与回路的尺寸、几何形状及媒质有关", "L与电流和电压都有关", "L = Ψ²/I"], "answer": 1, "explanation": "自感 L 仅与回路的尺寸、几何形状及媒质分布有关，与电流大小无关。L = Ψ/I。"}, {"type": "choice", "points": 4, "question": "麦克斯韦方程组中，全电流定律的微分形式是（ ）", "options": ["∇×H = J", "∇×H = J + ∂D/∂t", "∇×E = -∂B/∂t", "∇·D = ρ"], "answer": 1, "explanation": "全电流定律（安培-麦克斯韦定律）：∇×H = J + ∂D/∂t。其中 ∂D/∂t 为位移电流密度。"}, {"type": "choice", "points": 4, "question": "电磁感应定律（法拉第定律）的微分形式是（ ）", "options": ["∇×E = 0", "∇×E = -∂B/∂t", "∇·E = ρ/ε", "∇×H = J + ∂D/∂t"], "answer": 1, "explanation": "法拉第电磁感应定律微分形式：∇×E = -∂B/∂t，表示变化的磁场产生电场。"}, {"type": "choice", "points": 4, "question": "位移电流密度的表达式为（ ）", "options": ["J_d = γE", "J_d = ∂D/∂t", "J_d = ∂B/∂t", "J_d = εE"], "answer": 1, "explanation": "位移电流密度 J_d = ∂D/∂t = ε∂E/∂t，是麦克斯韦引入的重要概念，使得全电流定律在时变场中成立。"}, {"type": "short", "points": 4, "question": "坡印亭矢量的定义为 S = ______。（用E和H表示）", "answer": "E × H", "explanation": "坡印亭矢量 S = E×H，表示电磁能流密度，方向为能量传播方向，单位 W/m²。"}, {"type": "choice", "points": 4, "question": "坡印亭定理的物理意义是（ ）", "options": ["电荷守恒定律", "电磁场中的能量守恒和转化定律", "动量守恒定律", "电流连续性方程"], "answer": 1, "explanation": "坡印亭定理是时变电磁场中的能量守恒和转化定律，揭示了电磁能量的流动、损耗和储存之间的关系。"}];
+var LABELS = {"page_title": "章节测试", "section": {"choice": "一、选择题", "tf": "二、判断题", "short": "三、简答题", "essay": "四、问答题", "comprehensive": "五、综合题"}, "section_order": ["choice", "tf", "short", "essay", "comprehensive"], "points_suffix": "分", "true_label": "正确", "false_label": "错误", "placeholder": "在此作答...", "pitfall_prefix": "易错提醒：", "correct_label": "正确", "wrong_label": "错误", "answer_prefix": "正确答案：", "reference_label": "参考答案", "graded_label": "已批改", "grade_button": "提交批改", "score_label": "总分", "duration_prefix": "满分 100 分 | 建议 ", "duration_suffix": " 分钟 | 选择答案后点击提交批改"};
+
+function build(){
+  var container = document.getElementById('questions-container');
+  if (!container) { console.error('ExamPass: questions-container not found'); return; }
+  var h = '';
+  var sec = '';
+  var titles = LABELS.section;
+
+  for (var i = 0; i < Q.length; i++) {
+    var q = Q[i];
+    var s = q.type;
+    if (s !== sec) {
+      sec = s;
+      if (titles[s]) {
+        h += '<h3>' + titles[s] + '</h3>';
+      }
+    }
+
+    var qid = 'q' + i;
+    h += '<div class="q-card" id="card-' + qid + '">';
+    h += '<div class="q-num">' + (i+1) + '. (' + q.points + ' ' + LABELS.points_suffix + ')</div>';
+    h += '<div class="q-text">' + q.question + '</div>';
+
+    if (q.type === 'choice') {
+      var opts = q.options || [];
+      for (var j = 0; j < opts.length; j++) {
+        h += '<label class="option" id="opt-' + qid + '-' + j + '" onclick="sel(\'' + qid + '\',' + j + ')">';
+        h += '<input type="radio" name="' + qid + '" value="' + j + '">' + String.fromCharCode(65+j) + '. ' + opts[j] + '</label>';
+      }
+    } else if (q.type === 'tf') {
+      h += '<label class="option" id="opt-' + qid + '-0" onclick="sel(\'' + qid + '\',0)">';
+      h += '<input type="radio" name="' + qid + '" value="0">' + LABELS.true_label + '</label>';
+      h += '<label class="option" id="opt-' + qid + '-1" onclick="sel(\'' + qid + '\',1)">';
+      h += '<input type="radio" name="' + qid + '" value="1">' + LABELS.false_label + '</label>';
+    } else {
+      h += '<textarea class="q-textarea" id="text-' + qid + '" placeholder="' + LABELS.placeholder + '" rows="3"></textarea>';
+    }
+
+    h += '<div class="result" id="result-' + qid + '">';
+    h += '<span class="badge" id="badge-' + qid + '"></span><span id="correct-' + qid + '"></span>';
+    h += '<div class="explanation">' + q.explanation + '</div>';
+    if (q.pitfall) {
+      h += '<div class="pitfall">' + LABELS.pitfall_prefix + q.pitfall + '</div>';
+    }
+    h += '</div></div>';
+  }
+
+  container.innerHTML = h;
+
+  // Re-render MathJax for dynamically inserted formulas
+  if (window.MathJax && MathJax.typesetPromise) {
+    MathJax.typesetPromise([container]).catch(function(err) {
+      console.error('MathJax typeset error:', err);
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', build);
+if (document.readyState === 'interactive' || document.readyState === 'complete') {
+  build();
+}
+
+function sel(qid, idx) {
+  var prefix = 'opt-' + qid + '-';
+  var all = document.querySelectorAll('[id^="' + prefix + '"]');
+  for (var i = 0; i < all.length; i++) {
+    all[i].classList.remove('selected');
+  }
+  var target = document.getElementById('opt-' + qid + '-' + idx);
+  if (target) {
+    target.classList.add('selected');
+  }
+  var radio = document.querySelector('input[name="' + qid + '"][value="' + idx + '"]');
+  if (radio) {
+    radio.checked = true;
+  }
+}
+
+function gradeAll() {
+  var score = 0;
+  for (var i = 0; i < Q.length; i++) {
+    var q = Q[i];
+    var qid = 'q' + i;
+    var card = document.getElementById('card-' + qid);
+    var result = document.getElementById('result-' + qid);
+    var badge = document.getElementById('badge-' + qid);
+    var correctEl = document.getElementById('correct-' + qid);
+    if (!card || !result) continue;
+
+    result.style.display = 'block';
+
+    if (q.type === 'choice' || q.type === 'tf') {
+      var radio = document.querySelector('input[name="' + qid + '"]:checked');
+      if (radio && parseInt(radio.value) === q.answer) {
+        score += q.points;
+        card.classList.add('correct');
+        badge.className = 'badge badge-ok';
+        badge.textContent = LABELS.correct_label;
+        correctEl.innerHTML = '';
+        var correctOpt = document.getElementById('opt-' + qid + '-' + q.answer);
+        if (correctOpt) correctOpt.classList.add('correct-answer');
+      } else {
+        card.classList.add('wrong');
+        badge.className = 'badge badge-no';
+        badge.textContent = LABELS.wrong_label;
+        var ansText = q.type === 'choice'
+          ? String.fromCharCode(65+q.answer) + '. ' + (q.options ? q.options[q.answer] : '')
+          : (q.answer === 0 ? LABELS.true_label : LABELS.false_label);
+        correctEl.innerHTML = LABELS.answer_prefix + ansText;
+        if (radio) {
+          var wrongOpt = document.getElementById('opt-' + qid + '-' + radio.value);
+          if (wrongOpt) wrongOpt.classList.add('wrong-answer');
+        }
+        var correctOpt = document.getElementById('opt-' + qid + '-' + q.answer);
+        if (correctOpt) correctOpt.classList.add('correct-answer');
+      }
+    } else {
+      card.classList.add('correct');
+      badge.className = 'badge badge-ref';
+      badge.textContent = LABELS.reference_label;
+    }
+  }
+
+  var sb = document.getElementById('score-box');
+  if (sb) {
+    sb.style.display = 'block';
+    document.getElementById('score-num').textContent = score;
+    sb.scrollIntoView({behavior:'smooth'});
+  }
+
+  var opts = document.querySelectorAll('.option');
+  for (var i = 0; i < opts.length; i++) opts[i].style.pointerEvents = 'none';
+  var tas = document.querySelectorAll('.q-textarea');
+  for (var i = 0; i < tas.length; i++) tas[i].disabled = true;
+
+  var btn = document.getElementById('grade-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = LABELS.graded_label;
+  }
+
+  // Re-render MathJax for revealed explanations
+  if (window.MathJax && MathJax.typesetPromise) {
+    MathJax.typesetPromise().catch(function(err) {
+      console.error('MathJax typeset error:', err);
+    });
+  }
+}
+
+</script>
+</body>
+</html>

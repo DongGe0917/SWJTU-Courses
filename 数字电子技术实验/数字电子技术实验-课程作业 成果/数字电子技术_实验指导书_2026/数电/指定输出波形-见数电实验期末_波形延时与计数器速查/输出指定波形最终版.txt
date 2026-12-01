@@ -1,0 +1,64 @@
+module pwm_targrt(
+    input CP,          // 时钟
+    input CLR,         // 复位（低有效）
+    output reg OUT     // PWM 输出
+);
+
+reg [2:0] count;
+
+// 计数器 + 复位
+always @(posedge CP) begin
+    if(!CLR) begin
+        count <= 3'd0;
+    end
+    else begin
+        if(count < 3'd5)
+            count <= count + 1'b1;
+        else
+            count <= 3'd0;
+    end
+end
+
+// 输出单独一个 always，语法正确
+always @(*) begin
+    case(count)
+        3'd2: OUT = 1'b1;
+        3'd4: OUT = 1'b1;
+        default: OUT = 1'b0;
+    endcase
+end
+
+endmodule
+`timescale 1ns/1ns
+
+module test_pwm_target;
+
+reg CLK;
+reg CLR;       // 加上复位！
+wire OUT;      // 输出名字匹配
+
+// 端口严格对应！
+pwm_targrt dut(
+    .CP(CLK),
+    .CLR(CLR),
+    .OUT(OUT)
+);
+
+// 时钟 50MHz 20ns
+initial CLK = 1'b0;
+always #10 CLK = ~CLK;
+
+// 复位信号
+initial begin
+    CLR = 1'b0;
+    #100;
+    CLR = 1'b1;  // 复位释放
+end
+
+// 仿真时间
+initial begin
+    #2000;       // 2000ns 足够看波形
+    $stop;
+end
+
+endmodule

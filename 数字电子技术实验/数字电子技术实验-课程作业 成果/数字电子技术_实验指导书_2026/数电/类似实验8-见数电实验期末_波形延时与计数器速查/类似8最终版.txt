@@ -1,0 +1,106 @@
+module leisi8(
+    input  wire clk,
+    input  wire clr_n,
+    input  wire f0,
+    output reg  f1
+);
+
+    parameter PERIOD_1MS  = 16'd50000;
+    parameter DELAY_300US = 14'd15000;
+
+    // f0 打两拍
+    reg f0_d1, f0_d2;
+    always @(posedge clk or negedge clr_n) begin
+        if(!clr_n) begin
+            f0_d1 <= 0;
+            f0_d2 <= 0;
+        end else begin
+            f0_d1 <= f0;
+            f0_d2 <= f0_d1;
+        end
+    end
+
+    // 下降沿标志
+    wire fall_flag = f0_d2 & ~f0_d1;
+
+    // 延迟计数器
+    reg [13:0] delay_cnt;
+    reg delay_en;
+
+    always @(posedge clk or negedge clr_n) begin
+        if(!clr_n) begin
+            f1 <= 0;
+            delay_cnt <= 0;
+            delay_en <= 0;
+        end
+        else begin
+            // ==================== 修复点 f0_d=1 时直接保持高 ====================
+           if(f0_d1 == 1'b1) begin
+                f1 <= 1'b1;
+                delay_cnt <= 0;
+                delay_en <= 0;
+            end
+          
+             else if(fall_flag) begin
+                f1 <= 1'b1;
+                delay_cnt <= 0;
+                delay_en <= 1;
+            end
+           
+            else if(delay_en) begin
+                if(delay_cnt < DELAY_300US - 1) begin
+                    delay_cnt <= delay_cnt + 1;
+                    f1 <= 1'b1;
+                end else begin
+                    delay_en <= 0;
+                    f1 <= 0;
+                end
+            end
+            // 其他情况保持低
+            else begin
+                f1 <= 0;
+            end
+        end
+    end
+
+endmodule
+`timescale 1ns/1ns
+
+module leisi8_test();
+reg clk;
+reg f0;                                       
+wire f1;
+ 
+//初始化
+initial                                                
+begin                                                  
+    clk = 1'b0;
+    f0 = 1'b0;
+    #300000
+    f0 = 1'b1;
+	 #300000
+    f0 = 1'b0;
+	 #900000
+    f0 = 1'b1;
+	 #100000
+    f0 = 1'b0;
+	 #900000
+	 f0 = 1'b1;
+	 #80000
+	 f0 = 1'b0;
+	 #900000
+	 f0 = 1'b1;
+	 #400000
+	 f0 = 1'b0;
+end
+
+always #10 clk=~clk;                                                                                                                                                                                                                                                                        
+
+                   
+leisi8 test(
+    .clk(clk),
+    .f0(f0),
+    .f1(f1)
+);
+                                            
+endmodule

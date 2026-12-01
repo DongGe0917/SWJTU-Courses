@@ -1,0 +1,15 @@
+D:/dzx_2345_6/dzx_2345_6.v {1 {vlog -work work -stats=none D:/dzx_2345_6/dzx_2345_6.v
+Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+-- Compiling module dzx_2345_6
+
+Top level modules:
+	dzx_2345_6
+
+} {} {}} D:/dzx_2345_6/test_dzx_2345_6.v {1 {vlog -work work -stats=none D:/dzx_2345_6/test_dzx_2345_6.v
+Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+-- Compiling module test_dzx_2345_6
+
+Top level modules:
+	test_dzx_2345_6
+
+} {} {}}
